@@ -97,6 +97,7 @@ def load_base_model(model_name: str):
             return KNeighborsClassifier()
         elif model_name.lower() == 'mlp':
             return MLPClassifier(random_state = configs.seed, verbose = 0) 
+        
 
 def retrieve_optimised_params(model_name: str, dataset_name: str):
     """
