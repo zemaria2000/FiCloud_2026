@@ -94,3 +94,21 @@ def load_base_model(model_name: str):
             return KNeighborsClassifier()
         elif model_name.lower() == 'mlp':
             return MLPClassifier(random_state = configs.base.seed, verbose = 0) 
+        
+        
+# Auxiliary function to store numpy objects in a yaml
+def make_serializable(obj):
+    if isinstance(obj, dict):
+        return {k: make_serializable(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [make_serializable(v) for v in obj]
+    elif isinstance(obj, tuple):
+        return tuple(make_serializable(v) for v in obj)
+    elif isinstance(obj, (np.floating, np.float32, np.float64)):
+        return float(obj)
+    elif isinstance(obj, (np.integer, np.int32, np.int64)):
+        return int(obj)
+    elif isinstance(obj, np.bool_):
+        return bool(obj)
+    else:
+        return obj
