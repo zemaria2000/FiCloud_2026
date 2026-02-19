@@ -1,0 +1,15 @@
+# Folder names and paths for storing results, figures, logs, etc
+folders:
+  results: results
+  figures: figures
+  logs: logs
+  models: models
+  data: data
+  datasets: datasets
+  optimisations: optimisations
+
+
+# General configurations for the comparative study
+baseline_models: ['logreg', 'svm', 'knn', 'mlp']
+datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
+seed: 127
