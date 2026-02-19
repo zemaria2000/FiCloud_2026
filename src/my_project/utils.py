@@ -11,6 +11,9 @@ from sklearn.svm import SVC
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
 
+# Sklearn metrics
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, matthews_corrcoef   
+
 
 def load_configs():
     """
@@ -107,7 +110,26 @@ def retrieve_optimised_params(model_name: str, dataset_name: str):
     
     with open(os.path.join(opt_path, 'hyperparams.yaml'), 'r') as f:
         return yaml.safe_load(f)['hyperparams']
-        
+
+
+def calculate_performance_metrics(true_labels, predictions):
+    """
+        Function to calculate various performance metrics given true labels and model predictions.
+        Args:
+            - true_labels (array-like): true labels of the test set
+            - predictions (array-like): model predictions on the test set
+        Returns:
+            - metrics (dict): dictionary containing various performance metrics
+    """
+    metrics = {
+        'accuracy': accuracy_score(true_labels, predictions),
+        'f1_score': f1_score(true_labels, predictions, average = 'weighted'),
+        'precision': precision_score(true_labels, predictions, average = 'weighted'),
+        'recall': recall_score(true_labels, predictions, average = 'weighted'),
+        'mcc': matthews_corrcoef(true_labels, predictions),
+    }
+    return metrics
+
 
 # Auxiliary function to store numpy objects in a yaml
 def make_serializable(obj):
