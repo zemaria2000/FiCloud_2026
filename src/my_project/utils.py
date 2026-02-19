@@ -82,20 +82,33 @@ def load_base_model(model_name: str):
 
     configs = load_configs()
 
-    baseline_models = configs.base.baseline_models
+    baseline_models = configs.baseline_models
     if model_name.lower() not in baseline_models:
         raise ValueError(f"Model {model_name} is not supported. Supported models: {baseline_models}")
     else:
         if model_name.lower() == 'logreg':
-            return LogisticRegression(random_state = configs.base.seed, verbose = 0)
+            return LogisticRegression(random_state = configs.seed, verbose = 0)
         elif model_name.lower() == 'svm':
-            return SVC(random_state = configs.base.seed, verbose = False, probability = True)
+            return SVC(random_state = configs.seed, verbose = False, probability = True)
         elif model_name.lower() == 'knn':
             return KNeighborsClassifier()
         elif model_name.lower() == 'mlp':
-            return MLPClassifier(random_state = configs.base.seed, verbose = 0) 
+            return MLPClassifier(random_state = configs.seed, verbose = 0) 
+
+def retrieve_optimised_params(model_name: str, dataset_name: str):
+    """
+        Function to retrieve the optimised hyperparameters for a given model + dataset combination. Note that they are stored under the "optimisations/dataset_name/model_name" folder.
+        Args:
+            - model_name (str): name of the baseline model
+            - dataset_name (str): name of the dataset
+    """
+    configs = load_configs()
+    opt_path = os.path.join(configs.folders.optimisations, dataset_name.lower(), model_name)
+    
+    with open(os.path.join(opt_path, 'hyperparams.yaml'), 'r') as f:
+        return yaml.safe_load(f)['hyperparams']
         
-        
+
 # Auxiliary function to store numpy objects in a yaml
 def make_serializable(obj):
     if isinstance(obj, dict):
