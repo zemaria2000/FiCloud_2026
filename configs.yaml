@@ -11,5 +11,6 @@ folders:
 
 # General configurations for the comparative study
 baseline_models: ['logreg', 'svm', 'knn', 'mlp']
-datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
-seed: 127
+# datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
+datasets: ['iris', 'pendigits', 'wine_recognition', 'new_thyroid']
+seed: 17
