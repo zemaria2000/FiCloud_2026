@@ -11,7 +11,7 @@ from munch import Munch
 from sklearn import metrics
 import optuna
 optuna.logging.set_verbosity(optuna.logging.INFO)
-from utils import load_base_model, make_serializable, load_configs, load_dataset
+from .utils import load_base_model, make_serializable, load_configs, load_dataset
 from pathlib import Path
 from copy import deepcopy
 
