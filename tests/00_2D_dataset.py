@@ -330,21 +330,23 @@ if __name__ == '__main__':
 
                 # PLOTTING THE SYNTHETIC DATASET GENERATED THROUGH ESS + THE MODEL'S DECISION BOUNDARY
                 synth_preds = model.predict(synth_samples)
-                # Plotting the synthetic dataset
-                fig, ax = plt.subplots(figsize = (10, 6))
-                ax.scatter(synth_samples[synth_preds == 0][:, 0], synth_samples[synth_preds == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
-                ax.scatter(synth_samples[synth_preds == 1][:, 0], synth_samples[synth_preds == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
-                # Decision boundary
-                if model_name in ['logreg', 'svm']:
-                    ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
-                else:
-                    ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
-                ax.set_xlabel('X1')
-                ax.set_ylabel('X2')
-                ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
-                ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
-                ax.legend()
-                fig.savefig(os.path.join(figures_path, f'{model_name}_synthetic_dataset_{synth_ds_size}_samples.pdf'), dpi = 300)
+
+                if run == 0:
+                    # Plotting the synthetic dataset
+                    fig, ax = plt.subplots(figsize = (10, 6))
+                    ax.scatter(synth_samples[synth_preds == 0][:, 0], synth_samples[synth_preds == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
+                    ax.scatter(synth_samples[synth_preds == 1][:, 0], synth_samples[synth_preds == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
+                    # Decision boundary
+                    if model_name in ['logreg', 'svm']:
+                        ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
+                    else:
+                        ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
+                    ax.set_xlabel('X1')
+                    ax.set_ylabel('X2')
+                    ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
+                    ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
+                    ax.legend()
+                    fig.savefig(os.path.join(figures_path, f'{model_name}_synthetic_dataset_{synth_ds_size}_samples.pdf'), dpi = 300)
 
                 # FITTING AND EVALUATING DECODE WITH THE SYNTHETIC DATASET
                 decode = ClassificationTree(model = model, scalerX = None, scalerY = None,
