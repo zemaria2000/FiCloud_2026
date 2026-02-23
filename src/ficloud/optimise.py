@@ -85,7 +85,7 @@ class OptimiseModel:
         
         # Loading data
         # NOTE: For the optimisation process, I'll be only using 3 splits from k-fold - the 3 first ones
-        trainX, trainY, testX, testY, self.scaler = load_dataset(self.dataset_name)
+        trainX, trainY, testX, testY, _, self.scaler = load_dataset(self.dataset_name)
         self.optX, self.optY, self.valX, self.valY = trainX[:3], trainY[:3], testX[:3], testY[:3]
 
         # Extracting info on the feature types + numerical feature indexes
