@@ -1,0 +1,13 @@
+EmptySpaceSearch==0.2.1
+kaleido==1.2.0
+matplotlib==3.10.7
+munch==4.0.0
+numpy==2.2.6
+optuna==4.5.0
+pandas==2.3.3
+pmlb
+plotly==6.5.0
+scikit-learn==1.7.2
+scipy==1.15.3
+seaborn==0.13.2
+shap==0.49.1
