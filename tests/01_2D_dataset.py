@@ -9,6 +9,7 @@ from decode import ClassificationTree
 from ess.nn import FaissFlatL2NN, FaissHNSWFlatNN
 from ess.utils import calculate_grid_coverage
 from ess.ess import ess, esa
+from scipy.stats.qmc import Sobol, scale
 
 # Models
 from sklearn.svm import SVC
@@ -18,7 +19,7 @@ from sklearn.neural_network import MLPClassifier
 import yaml
 import os
 
-from ficloud.utils import calculate_performance_metrics, load_configs
+from ficloud.utils import calculate_performance_metrics, load_configs, jaccard_similarity_global, fidelity_score, correctness_score
 
 # Set the style for the plots and some base configurations
 sns.set_style("ticks")
@@ -105,6 +106,28 @@ def extract_class_1_rules(decode):
 
     return class_1_rules
 
+
+def metrics_calculator(bb_model, surr_model, X, sobolX):
+
+    # Original dataset predictions
+    bb_preds = bb_model.predict(X)
+    surr_preds = surr_model.predict(X)
+
+    # Sobol preds
+    bb_sobol_preds = bb_model.predict(sobolX)
+    surr_sobol_preds = surr_model.predict(sobolX)
+
+    # Calculating metrics
+    performance_metrics = calculate_performance_metrics(bb_preds, surr_preds)
+    jaccard = jaccard_similarity_global(bb_model = bb_model, surr_model = surr_model, X = sobolX, n_classes = 2)
+    fidelity = fidelity_score(bb_sobol_preds, surr_sobol_preds)
+
+    performance_metrics['jaccard'] = jaccard
+    performance_metrics['fidelity'] = fidelity
+
+    return performance_metrics
+
+
 #############################################################################
 #############################################################################
 #############################################################################
@@ -115,19 +138,21 @@ rng = np.random.default_rng(configs.seed)
 decode_params = {
     'min_impurity_decrease': 0,
     'min_samples_split': 1,
-    'criterium': 'gini',
+    'criterium': 'log_loss',
     'max_depth': 5
 }
 
 # Defining a set of base models
-models = {'logreg': LogisticRegression(solver = 'lbfgs', penalty = 'l2', C = 5, max_iter = 500, class_weight = 'balanced', random_state = configs.seed),
+models = {
+          'logreg': LogisticRegression(solver = 'lbfgs', penalty = 'l2', C = 5, max_iter = 500, class_weight = 'balanced', random_state = configs.seed),
           'svm': SVC(kernel = 'rbf', C = 5, probability = True, class_weight = 'balanced', random_state = configs.seed),
           'knn': KNeighborsClassifier(n_neighbors = 25, weights = 'uniform', algorithm = 'auto', metric = 'euclidean'),
-          'mlp': MLPClassifier(hidden_layer_sizes = (8, 4), activation = 'relu', solver = 'adam', random_state = configs.seed, max_iter = 1000),}
+          'mlp': MLPClassifier(hidden_layer_sizes = (8, 4), activation = 'relu', solver = 'adam', random_state = configs.seed, max_iter = 1000)
+          }
 
-
-figures_path = os.path.join(configs.folders.figures, '2D_dataset')
-results_path = os.path.join(configs.folders.results, '2D_dataset')
+# Some base paths
+figures_path = os.path.join(configs.folders.figures, '01_2D_dataset')
+results_path = os.path.join(configs.folders.results, '01_2D_dataset')
 os.makedirs(figures_path, exist_ok = True)
 os.makedirs(results_path, exist_ok = True)
 
@@ -136,7 +161,10 @@ metrics_df = pd.DataFrame()
 
 if __name__ == '__main__':
 
-    # 1. LOADING THE RIPLEY DATASET
+    ###########################################################################
+    ############################# 1. LOAD DATASET #############################
+    ###########################################################################
+
     train = np.genfromtxt(os.path.join(configs.folders.datasets, 'ripley', 'SYNTH.TR'), skip_header=1)
     test  = np.genfromtxt(os.path.join(configs.folders.datasets, 'ripley', 'SYNTH.TE'), skip_header=1)
 
@@ -160,7 +188,15 @@ if __name__ == '__main__':
     ax.legend()
     fig.savefig(os.path.join(figures_path, 'original_dataset.pdf'), dpi = 300)
 
-    # 2. TRAINING ALL DEFAULT MODELS + EVALUATING THEM ON THE ORIGINAL DATASET + PLOTTING THEIR DECISION BOUNDARIES
+    # 3. Defining a test dataset through sobol sampling to be used for evaluation
+    test_sobol_samples = Sobol(d = X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = 1000)
+    test_sobol_samples = scale(test_sobol_samples, l_bounds = 1.1*feature_bounds[:, 0], u_bounds = 1.1*feature_bounds[:, 1] + 1e-8)
+
+
+    ###############################################################################################
+    ############################# 2. TRAIN + EVALUATE ALL BASE MODELS #############################
+    ###############################################################################################
+
     trained_models, countour_vals = {}, {}
     for model_name, model in models.items():
         model.fit(X, Y)
@@ -172,7 +208,11 @@ if __name__ == '__main__':
         metrics_df = pd.concat([metrics_df, pd.DataFrame([metrics])], ignore_index = True)
         trained_models[model_name] = model
 
-        # 4. PLOTTING THE DECISION BOUNDARY FOR THE MODEL
+
+        ###################################################################################
+        ############################ 3. PLOT DECISION BOUNDARY ############################
+        ###################################################################################
+        
         grid_res = 1000
         fig, ax = plt.subplots(figsize = (10, 6))
         # Scattering the original point distribution
@@ -203,8 +243,12 @@ if __name__ == '__main__':
         ax.legend()
         fig.savefig(os.path.join(figures_path, f'{model_name}_decision_boundary.pdf'), dpi = 300)
 
-        # DECODE FITTING AND PLOTTING OF RULES WITH ORIGINAL DATASET
-        decode = ClassificationTree(model = model, scalerX = None, scalerY = None,
+        
+        ######################################################################################
+        ############################# 4. DECODE ORIGINAL DATASET #############################
+        ######################################################################################
+
+        decode_orig = ClassificationTree(model = model, scalerX = None, scalerY = None,
                         dataset = X,
                         targets = Y,
                         feature_names = ['X1', 'X2'],
@@ -213,15 +257,21 @@ if __name__ == '__main__':
                         use_synth_ds = False,
                         log_level = logging.WARNING,
                         seed = configs.seed)
-        decode.fit(**decode_params)
-        decode_preds = decode.predict(X)
-        decode_metrics = calculate_performance_metrics(Y, decode_preds)
+        decode_orig.fit(**decode_params)
+
+        # Metrics for the original dataset!!
+        decode_metrics = metrics_calculator(bb_model = model, surr_model = decode_orig, X = X, sobolX = test_sobol_samples)
         decode_metrics['model'] = f'decode_{model_name}'
         decode_metrics['ds_coverage'] = original_coverage
         decode_metrics['synth_ds_size'] = None
+        decode_metrics['train_ds'] = 'original'         
         metrics_df = pd.concat([metrics_df, pd.DataFrame([decode_metrics])], ignore_index = True)
 
-        # 7. DECODE REPRESENTATION OF THE RULES
+
+        #######################################################################################
+        ###################### 5. DECODE ORIGINAL RULESET REPRESENTATION ######################
+        #######################################################################################
+
         fig, ax = plt.subplots(figsize = (10, 6))
         ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
         ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
@@ -229,9 +279,9 @@ if __name__ == '__main__':
         x1_min, x1_max = ax.get_xlim()
         x2_min, x2_max = ax.get_ylim()
         original_mask = np.zeros_like(xx, dtype = bool)
-        class_1_rules = extract_class_1_rules(decode)
+        class_1_rules = extract_class_1_rules(decode_orig)
         for rule in class_1_rules:
-            x1_low_rule, x1_high_rule, x2_low_rule, x2_high_rule = extract_rule_bounds(decode, rule, X1_max = x1_max, X1_min = x1_min, X2_max = x2_max, X2_min = x2_min)
+            x1_low_rule, x1_high_rule, x2_low_rule, x2_high_rule = extract_rule_bounds(decode_orig, rule, X1_max = x1_max, X1_min = x1_min, X2_max = x2_max, X2_min = x2_min)
             rect = Rectangle(
                 (x1_low_rule, x2_low_rule),
                 x1_high_rule - x1_low_rule,
@@ -246,106 +296,118 @@ if __name__ == '__main__':
             ax.contour(xx, yy, Z, levels=[0], colors = "red", linewidths = 2.5)
         else:
             ax.contour(xx, yy, Z, levels=[0.5], colors = "red", linewidths = 2.5)
-
         ax.scatter(X[Y == 0][:, 0], X[Y == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
         ax.scatter(X[Y == 1][:, 0], X[Y == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
-
         fig.savefig(os.path.join(figures_path, f'{model_name}_decode_rules_original_ds.pdf'), dpi = 300)
 
 
+    #######################################################################################
+    ########################## 6. SYNTHETIC DS PARAMETERIC STUDY ##########################
+    #######################################################################################   
+    
     # Iterating over different sizes of the synthetic dataset generated through ESS
     for synth_ds_size in [100, 200, 500, 1000, 2000, 3000, 4000, 5000, 7500, 10000]:
 
-        # 5. SYNTHETIC DATASET GENERATION THROUGH ESS
         sampler = FaissFlatL2NN(dimension = X.shape[1], seed = configs.seed)
-        # Choose initial samples randomly from the training set
-        init_indices = rng.choice(X.shape[0], size = int(0.05*synth_ds_size), replace = False)
-        init_samples = X[init_indices]
-        synth_samples = esa(
-                    samples = init_samples,
-                    bounds = feature_bounds,
-                    n = synth_ds_size,
-                    nn_instance = sampler)
-        # Retrieve the sample coverage
-        coverage = calculate_grid_coverage(points = synth_samples, bounds = feature_bounds, grid = 50)
+        
+        five_run_metrics = pd.DataFrame()
 
-        # Iterating over the models
-        for model_name, model, z in zip(trained_models.keys(), trained_models.values(), countour_vals.values()):
+        for run in range(5):
+            
+            # Choose initial samples randomly from the training set
+            init_indices = rng.choice(X.shape[0], size = int(0.05*synth_ds_size), replace = False)
+            init_samples = X[init_indices]
+            synth_samples = esa(
+                        samples = init_samples,
+                        bounds = feature_bounds,
+                        n = synth_ds_size,
+                        nn_instance = sampler)
+            # Retrieve the sample coverage
+            coverage = calculate_grid_coverage(points = synth_samples, bounds = feature_bounds, grid = 50)
+            
+            # Iterating over the models
+            for model_name, model, z in zip(trained_models.keys(), trained_models.values(), countour_vals.values()):
 
-            # 5. PLOTTING THE SYNTHETIC DATASET GENERATED THROUGH ESS + THE MODEL'S DECISION BOUNDARY
-            synth_preds = model.predict(synth_samples)
-            # Plotting the synthetic dataset
-            fig, ax = plt.subplots(figsize = (10, 6))
-            ax.scatter(synth_samples[synth_preds == 0][:, 0], synth_samples[synth_preds == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
-            ax.scatter(synth_samples[synth_preds == 1][:, 0], synth_samples[synth_preds == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
-            # Decision boundary
-            if model_name in ['logreg', 'svm']:
-                ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
-            else:
-                ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
-            ax.set_xlabel('X1')
-            ax.set_ylabel('X2')
-            ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
-            ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
-            ax.legend()
-            fig.savefig(os.path.join(figures_path, f'{model_name}_synthetic_dataset_{synth_ds_size}_samples.pdf'), dpi = 300)
+                # PLOTTING THE SYNTHETIC DATASET GENERATED THROUGH ESS + THE MODEL'S DECISION BOUNDARY
+                synth_preds = model.predict(synth_samples)
+                # Plotting the synthetic dataset
+                fig, ax = plt.subplots(figsize = (10, 6))
+                ax.scatter(synth_samples[synth_preds == 0][:, 0], synth_samples[synth_preds == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
+                ax.scatter(synth_samples[synth_preds == 1][:, 0], synth_samples[synth_preds == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
+                # Decision boundary
+                if model_name in ['logreg', 'svm']:
+                    ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
+                else:
+                    ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
+                ax.set_xlabel('X1')
+                ax.set_ylabel('X2')
+                ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
+                ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
+                ax.legend()
+                fig.savefig(os.path.join(figures_path, f'{model_name}_synthetic_dataset_{synth_ds_size}_samples.pdf'), dpi = 300)
 
+                # FITTING AND EVALUATING DECODE WITH THE SYNTHETIC DATASET
+                decode = ClassificationTree(model = model, scalerX = None, scalerY = None,
+                                dataset = synth_samples,
+                                targets = synth_preds,
+                                feature_names = ['X1', 'X2'],
+                                target_names = ['Class 0', 'Class 1'],
+                                feature_types = ['N', 'N'],
+                                use_synth_ds = False,
+                                log_level = logging.WARNING,
+                                seed = configs.seed)
+                decode.fit(**decode_params)
+                
+                # Metrics
+                decode_metrics = metrics_calculator(bb_model = model, surr_model = decode, X = X, sobolX = test_sobol_samples)
+                decode_metrics['model'] = f'decode_{model_name}'
+                decode_metrics['ds_coverage'] = coverage
+                decode_metrics['synth_ds_size'] = synth_ds_size
+                decode_metrics['train_ds'] = 'synthetic' 
+                five_run_metrics = pd.concat([five_run_metrics, pd.DataFrame([decode_metrics])], ignore_index = True)
 
-            # 6. DECODE FITTING WITH THE SYNTHETIC DATASET GENERATED THROUGH ESS
-            decode = ClassificationTree(model = model, scalerX = None, scalerY = None,
-                            dataset = synth_samples,
-                            targets = synth_preds,
-                            feature_names = ['X1', 'X2'],
-                            target_names = ['Class 0', 'Class 1'],
-                            feature_types = ['N', 'N'],
-                            use_synth_ds = False,
-                            log_level = logging.WARNING,
-                            seed = configs.seed)
-            decode.fit(**decode_params)
-            decode_preds = decode.predict(X)
-            decode_metrics = calculate_performance_metrics(Y, decode_preds)
-            decode_metrics['model'] = f'decode_{model_name}'
-            decode_metrics['ds_coverage'] = coverage
-            decode_metrics['synth_ds_size'] = synth_ds_size
-            metrics_df = pd.concat([metrics_df, pd.DataFrame([decode_metrics])], ignore_index = True)
+                # 7. DECODE REPRESENTATION OF THE RULES
+                if run == 0: # Just plotting the rules for the first run to avoid overcrowding the figures folder
+                    
+                    fig, ax = plt.subplots(figsize = (10, 6))
 
-            # 7. DECODE REPRESENTATION OF THE RULES
-            fig, ax = plt.subplots(figsize = (10, 6))
+                    ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
+                    ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
 
-            ax.set_xlim(np.min(X[:, 0]), np.max(X[:, 0]))
-            ax.set_ylim(np.min(X[:, 1]), np.max(X[:, 1]))
+                    ## LINES REPRESENTING DECODE RULES
+                    x1_min, x1_max = ax.get_xlim()
+                    x2_min, x2_max = ax.get_ylim()
+                    original_mask = np.zeros_like(xx, dtype = bool)
+                    class_1_rules = extract_class_1_rules(decode)
+                    for rule in class_1_rules:
+                        x1_low_rule, x1_high_rule, x2_low_rule, x2_high_rule = extract_rule_bounds(decode, rule, X1_max = x1_max, X1_min = x1_min, X2_max = x2_max, X2_min = x2_min)
+                        rect = Rectangle(
+                            (x1_low_rule, x2_low_rule),
+                            x1_high_rule - x1_low_rule,
+                            x2_high_rule - x2_low_rule,
+                            facecolor="lightgrey",
+                            edgecolor="none",
+                            alpha=0.5
+                        )
+                        ax.add_patch(rect)
 
-            ## LINES REPRESENTING DECODE RULES
-            x1_min, x1_max = ax.get_xlim()
-            x2_min, x2_max = ax.get_ylim()
-            original_mask = np.zeros_like(xx, dtype = bool)
-            class_1_rules = extract_class_1_rules(decode)
-            for rule in class_1_rules:
-                x1_low_rule, x1_high_rule, x2_low_rule, x2_high_rule = extract_rule_bounds(decode, rule, X1_max = x1_max, X1_min = x1_min, X2_max = x2_max, X2_min = x2_min)
-                rect = Rectangle(
-                    (x1_low_rule, x2_low_rule),
-                    x1_high_rule - x1_low_rule,
-                    x2_high_rule - x2_low_rule,
-                    facecolor="lightgrey",
-                    edgecolor="none",
-                    alpha=0.5
-                )
-                ax.add_patch(rect)
+                    # Decision boundary
+                    if model_name in ['logreg', 'svm']:
+                        ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
+                    else:
+                        ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
 
-            # Decision boundary
-            if model_name in ['logreg', 'svm']:
-                ax.contour(xx, yy, z, levels=[0], colors = "red", linewidths = 2.5)
-            else:
-                ax.contour(xx, yy, z, levels=[0.5], colors = "red", linewidths = 2.5)
+                    ax.scatter(X[Y == 0][:, 0], X[Y == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
+                    ax.scatter(X[Y == 1][:, 0], X[Y == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
 
-            ax.scatter(X[Y == 0][:, 0], X[Y == 0][:, 1], color = palettes.custom_palette[0], label = 'Class 0', s = 10)
-            ax.scatter(X[Y == 1][:, 0], X[Y == 1][:, 1], color = palettes.custom_palette[4], label = 'Class 1', s = 10)
+                    fig.savefig(os.path.join(figures_path, f'{model_name}_decode_rules_synth_ds_{synth_ds_size}_samples.pdf'), dpi = 300)
 
-            fig.savefig(os.path.join(figures_path, f'{model_name}_decode_rules_synth_ds_{synth_ds_size}_samples.pdf'), dpi = 300)
+        # Averaging the metrics over the 5 runs for each model and synthetic dataset size
+        five_run_metrics_avg = five_run_metrics.groupby(['model', 'train_ds']).mean().reset_index()
+        metrics_df = pd.concat([metrics_df, five_run_metrics_avg], ignore_index = True)
 
-
-            # STORING AND SAVING ALL METRICS
-            metrics_df.to_csv(os.path.join(results_path, 'metrics_df.csv'), index = False)
+        # STORING AND SAVING ALL METRICS        
+        metrics_df.to_csv(os.path.join(results_path, 'metrics_df.csv'), index = False)
 
 
 
