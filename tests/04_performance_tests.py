@@ -37,7 +37,7 @@ if __name__ == '__main__':
         
         results_df = pd.DataFrame()
         avg_results_df = pd.DataFrame()
-        results_path = os.path.join(configs.folders.results, '03_performance_tests', dataset_name)
+        results_path = os.path.join(configs.folders.results, '04_performance_tests', dataset_name)
 
         for model_name in tqdm.tqdm(configs.baseline_models, desc = 'Models'):
             
