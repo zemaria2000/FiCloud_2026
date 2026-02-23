@@ -148,3 +148,125 @@ def make_serializable(obj):
         return bool(obj)
     else:
         return obj
+
+
+
+####################################################################################
+#################################### XAI METRICS ###################################
+####################################################################################
+
+def fidelity_score(bb_preds: np.ndarray, surrogate_preds: np.ndarray):
+    """
+        Function to calculate the fidelity score between the black-box model predictions and the surrogate model predictions. The fidelity score is defined as the accuracy between the two sets of predictions.
+        Args:
+            - bb_preds (np.ndarray): predictions of the black-box model
+            - surrogate_preds (np.ndarray): predictions of the surrogate model
+        Returns:
+            - fidelity (float): fidelity score between the two sets of predictions
+    """
+    fidelity = np.sum(surrogate_preds == bb_preds)/len(bb_preds)
+
+    return fidelity
+
+
+def correctness_score(true_labels: np.ndarray, surrogate_preds: np.ndarray):
+    """
+        Function that computes the correctness score of a surrogate model, which is defined as the accuracy of the surrogate model predictions with respect to the true labels.
+    """
+    correctness = np.sum(surrogate_preds == true_labels)/len(true_labels)
+
+    return correctness
+
+
+def jaccard_similarity_neighbourhood(bb_model, surr_model,
+                                    original_X: np.ndarray,
+                                    original_probs: np.ndarray,
+                                    n_classes: int,
+                                    n_boundary_points: int = 20,
+                                    n_neighbour_points: int = 20,
+                                    sigma: float = 0.02,
+                                    seed: int = 17):
+    """
+        Function that will help with the calculation of the Jaccard Similarity index between the decision boundaries of the black-box model and the surrogate model. The Jaccard Similarity index is defined as the size of the intersection of the two sets of predictions divided by the size of the union of the two sets of predictions. The two sets of predictions are obtained by generating a set of points in the neighbourhood of the decision boundary and then making predictions with both models on these points.
+        Args:
+            - bb_model: the black-box model object
+            - surr_model: the surrogate model object
+            - original_X (np.ndarray): the original data features (used to generate the neighbourhood)
+            - original_probs (np.ndarray): the original data predicted probabilities (used to identify the points closest to the decision boundary). We assume that the probability scores are of shape (n_samples, n_classes)
+            - n_classes (int): number of classes in the classification task
+            - n_boundary_points (int): number of points to be generated in the neighbourhood of the decision boundary
+            - n_neighbour_points (int): number of neighbour points to be generated for each boundary
+            - sigma (float): standard deviation of the normal distribution used to generate the neighbour points
+            - seed (int): random seed for reproducibility
+    """
+
+    # Step 1 - Choosing the "n_boundary_points" that are the closest to the decision boundary
+    if n_classes == 2:
+        dist_to_bound = np.abs(original_probs[:, 1] - 0.5)
+        idx = np.argsort(dist_to_bound)[:n_boundary_points]
+    else:
+        # Retrieve the 2 highest probability scores for each point, and then the ones where the difference is the smallest will in theory be closer to the decision boundary
+        part = np.partition(original_probs, -2, axis=1)  # last two are top2 (unordered)
+        top2 = part[:, -2:]
+        top1 = np.max(top2, axis=1)
+        top2v = np.min(top2, axis=1)   
+        diff_top2 = top1 - top2v
+        idx = np.argsort(diff_top2)[:n_boundary_points]     
+    boundary_X = original_X[idx]
+
+    # Instantiating the Jaccard 
+    overall_jaccard = np.zeros((n_neighbour_points, n_classes), dtype = float)
+    neighbour_samples = []
+    for i, x in enumerate(boundary_X):
+        # Step 2 - For each boundary point, generate n_neighbour points in the neighbourhood
+        x = x.reshape(1, -1)
+        rng = np.random.default_rng(seed)
+        sigma_arr = np.full(x.shape[1], sigma) if np.isscalar(sigma) else np.asarray(sigma)
+        eps = rng.normal(0.0, sigma_arr, size=(x.shape[0], n_neighbour_points, x.shape[1]))
+        X_neighbourhood = (x[:, None, :] + eps).reshape(x.shape[0] * n_neighbour_points, x.shape[1])
+        neighbour_samples.append(X_neighbourhood)
+
+        # Step 3 - conducting predictions to the new neighbourhood points with both the black-box model and the surrogate model
+        bb_preds = bb_model.predict(X_neighbourhood)
+        surr_preds = surr_model.predict(X_neighbourhood)
+
+        # Step 4 - computing the Jaccard similarity index between the two sets of predictions
+        for c in range(n_classes):
+            A = (bb_preds == c)
+            B = (surr_preds == c)
+            union = np.logical_or(A, B).sum()
+            if union == 0:
+                overall_jaccard[i, c] = 1.0
+            else:
+                inter = np.logical_and(A, B).sum()
+                overall_jaccard[i, c] = inter/union
+
+    # Returning the average Jaccard similarity index across all boundary points and classes
+    return np.mean(overall_jaccard), boundary_X, neighbour_samples
+
+
+def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: int):
+    """
+        Function to calculate the global Jaccard similarity index between the predictions of the black-box model and the surrogate model on a given dataset. The global Jaccard similarity index is defined as the size of the intersection of the two sets of predictions divided by the size of the union of the two sets of predictions.
+        Args:
+            - bb_model: the black-box model object
+            - surr_model: the surrogate model object
+            - X (np.ndarray): the data features on which the predictions will be made
+            - n_classes (int): number of classes in the classification task
+    """ 
+
+    bb_preds = bb_model.predict(X)
+    surr_preds = surr_model.predict(X)
+
+    overall_jaccard = np.zeros(n_classes, dtype = float)
+    for c in range(n_classes):
+        A = (bb_preds == c)
+        B = (surr_preds == c)
+        union = np.logical_or(A, B).sum()
+        if union == 0:
+            overall_jaccard[c] = 1.0
+        else:
+            inter = np.logical_and(A, B).sum()
+            overall_jaccard[c] = inter/union
+
+    return np.mean(overall_jaccard)
