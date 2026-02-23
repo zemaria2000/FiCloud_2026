@@ -10,7 +10,6 @@ with open('configs.yaml', 'r') as f:
     configs = yaml.safe_load(f)
     configs = Munch.fromDict(configs)
 
-OPT_RUNS = 500
 if __name__ == '__main__':
 
     for dataset_name in configs.datasets:
@@ -19,5 +18,5 @@ if __name__ == '__main__':
             print(f'Optimising model: {model_name} on dataset: {dataset_name}')
             print()
             optimiser = OptimiseModel(model_name = model_name, dataset_name = dataset_name)
-            optimiser.run_optimisation(n_trials = OPT_RUNS)
+            optimiser.run_optimisation(n_trials = int(configs.opt_runs))
             optimiser.store_opt_results(opt_name = f'{model_name}', store_params = True)
