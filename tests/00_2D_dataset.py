@@ -151,8 +151,8 @@ models = {
           }
 
 # Some base paths
-figures_path = os.path.join(configs.folders.figures, '00_2D_dataset')
-results_path = os.path.join(configs.folders.results, '00_2D_dataset')
+figures_path = os.path.join(configs.folders.figures, os.path.basename(__file__).split('.')[0])
+results_path = os.path.join(configs.folders.results, os.path.basename(__file__).split('.')[0])
 os.makedirs(figures_path, exist_ok = True)
 os.makedirs(results_path, exist_ok = True)
 

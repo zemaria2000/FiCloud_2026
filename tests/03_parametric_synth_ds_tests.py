@@ -22,7 +22,7 @@ with open('configs.yaml', 'r') as f:
 if __name__ == '__main__':
 
     df = pd.DataFrame()
-    results_path = os.path.join(configs.folders.results, '03_coverage_experiments')
+    results_path = os.path.join(configs.folders.results, os.path.basename(__file__).split('.')[0])
     os.makedirs(results_path, exist_ok = True)
 
     for dataset_name in tqdm.tqdm(configs.datasets, desc = 'Datasets', leave = False):

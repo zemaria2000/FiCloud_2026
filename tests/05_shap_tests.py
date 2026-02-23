@@ -54,7 +54,7 @@ decode_hyperparams = {
     'criterium': str(configs.decode_hyperparams.criterium),
 }
 
-results_path = os.path.join(configs.folders.results, '05_shap_tests')
+results_path = os.path.join(configs.folders.results, os.path.basename(__file__).split('.')[0])
 os.makedirs(results_path, exist_ok = True)
 
 if __name__ == '__main__':
