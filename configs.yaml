@@ -15,7 +15,7 @@ baseline_models: ['logreg', 'svm', 'knn', 'mlp']
 # datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
 datasets: ['iris', 'pendigits', 'wine_recognition', 'new_thyroid']
 seed: 17
-opt_runs: 500
+opt_runs: 10
 
 # DECODE hyperparameters
 decode_hyperparams:
