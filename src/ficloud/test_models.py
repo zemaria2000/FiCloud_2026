@@ -7,13 +7,16 @@ from munch import Munch
 from sklearn.ensemble import VotingClassifier
 from decode import ClassificationTree
 from sklearn.model_selection import StratifiedKFold
+from ess.nn import FaissFlatL2NN, FaissHNSWFlatNN
+from ess.utils import calculate_grid_coverage
+from ess.ess import ess, esa
 from copy import deepcopy
 import pandas as pd
 import os
 import yaml
 import tqdm
 
-from utils import load_configs, load_dataset, load_base_model, retrieve_optimised_params, calculate_performance_metrics
+from .utils import load_configs, load_dataset, load_base_model, retrieve_optimised_params, calculate_performance_metrics, calculate_xai_metrics
 
 
 class ModelTester:
@@ -32,12 +35,13 @@ class ModelTester:
 
         self.model_name = model_name
         self.dataset_name = dataset_name
+        self.use_folds = use_folds
 
         # Load configs
         self.configs = load_configs()
 
         # Loading the dataset 
-        self.trainX, self.trainY, self.testX, self.testY, self.scaler = load_dataset(dataset_name, use_folds = use_folds)
+        self.trainX, self.trainY, self.testX, self.testY, self.sobol_test_data, self.scaler = load_dataset(dataset_name, use_folds = use_folds)
         # Loading the additional information regarding the specific dataset
         with open(os.path.join(self.configs.folders.data, dataset_name.lower(), 'additional_info.yaml'), 'r') as f:
             dataset_info = yaml.safe_load(f)
@@ -55,10 +59,42 @@ class ModelTester:
         return model
 
     #######################################################################################
+    ######################## AUXILIARY FUNCTION DATASET GENERATION ########################
+    #######################################################################################
+
+    def generate_synth_dataset(self, X, n_samples: int = 1000, n_original_samples: int = 20):
+        """
+            Auxiliary function that will allow us to generate a synthetic training dataset through ESS methodology
+            Args:
+                - X (np.ndarray): original training features matrix, of shape (n_samples, n_features)
+                - n_samples (int): number os samples to be generated for the synthetic dataset
+                - n_original_samples (int): number of original samples to be used for the ESS generation (we will sample these from the original training set)
+        """
+        
+        # Random number generator for reproducibility
+        rng = np.random.default_rng(self.configs.seed)
+
+        # Choosing a set of original samples
+        init_indices = rng.choice(X.shape[0], size = n_original_samples, replace = False)
+        init_samples = X[init_indices]
+
+        # Synthetic dataset generation
+        sampler = FaissFlatL2NN(dimension = X.shape[1], seed = self.configs.seed)
+        feature_bounds = np.vstack((np.min(X, axis = 0), np.max(X, axis = 0))).T
+        synth_samples = esa(
+            samples = init_samples,
+            bounds = feature_bounds,
+            n = n_samples,
+            nn_instance = sampler)
+
+        return synth_samples
+
+
+    #######################################################################################
     ############################### AUXILIARY FIT FUNCTIONS ###############################
     #######################################################################################
 
-    def _fit_baseline_no_cv(self, model):
+    def fit_baseline_no_cv(self, model):
         """
             Auxiliary function for us to fit and evaluate a specific model without cross-validation
             Args:
@@ -75,23 +111,18 @@ class ModelTester:
 
         # Fitting the model
         model.fit(trainX_scaled, self.trainY)
-        train_preds = model.predict(trainX_scaled)
         test_preds = model.predict(testX_scaled)
 
         # Evaluating the model
-        train_metrics = calculate_performance_metrics(self.trainY, train_preds)
-        train_metrics['set'] = 'train'
-        train_metrics['fold'] = None
-        train_metrics['model'] = self.model_name
         test_metrics = calculate_performance_metrics(self.testY, test_preds)
         test_metrics['set'] = 'test'
         test_metrics['fold'] = None
         test_metrics['model'] = self.model_name
 
-        return model, [train_metrics], [test_metrics]
+        return model, [test_metrics]
     
 
-    def _fit_baseline_with_cv(self, model):
+    def fit_baseline_with_cv(self, model):
         """
             Auxiliary function for us to fit and evaluate a specific model with cross-validation  
             Args:
@@ -111,56 +142,67 @@ class ModelTester:
             current_model = deepcopy(model)
             current_model.fit(trainX_scaled, trainY)
             models.append(current_model)
-            train_preds = current_model.predict(trainX_scaled)
             test_preds = current_model.predict(testX_scaled)
             # Getting the metrics
-            train_metric = calculate_performance_metrics(trainY, train_preds)
             test_metric = calculate_performance_metrics(testY, test_preds)
-            train_metric['fold'] = i + 1
-            train_metric['set'] = 'train'
-            train_metric['model'] = self.model_name
             test_metric['fold'] = i + 1
             test_metric['set'] = 'test'
             test_metric['model'] = self.model_name
-            train_metrics.append(train_metric)
             test_metrics.append(test_metric)
             # Just for safety 
             del current_model
         
-        return models, train_metrics, test_metrics
+        return models, test_metrics
     
-    def _fit_decode_no_cv(self, baseline_model, decode_params, **kwargs):
+    def fit_decode_no_cv(self, baseline_model, decode_params, typology: str = 'orig', **kwargs):
         """
             Auxiliary function for us to fit and evaluate a DECODE model without cross-validation
             Args:
                 - baseline_model: baseline model instance to be used within DECODE. We assume the model is already fitted!!!
                 - decode_params (dict): hyperparameters for DECODE
+                - typology (str): whether to use the original training dataset ('orig'), a synthetic dataset generated through ESS methodology ('synth') or a mix of both ('mix') for fitting DECODE
         """
+        # Preparing the dataset for DECODE based on typology
+        if typology != 'orig':
+            synth_samples = self.generate_synth_dataset(self.trainX, n_samples = kwargs.get('synth_ds_size', 1000), n_original_samples = min(kwargs.get('synth_ds_original_samples', 20), self.trainX.shape[0]))
+            if typology == 'synth':
+                self.train_dataset = synth_samples
+                self.train_targets = baseline_model.predict(synth_samples)
+            elif typology == 'mix':
+                self.train_dataset = np.vstack((self.trainX, synth_samples))
+                self.train_targets = np.hstack((self.trainY, baseline_model.predict(synth_samples)))
+        else:
+            self.train_dataset = self.trainX
+            self.train_targets = self.trainY
+
         # Fitting DECODE
         decode_model = ClassificationTree(model = baseline_model, 
-                                          dataset = self.trainX,
-                                          targets = self.trainY,
+                                          dataset = self.train_dataset,
+                                          targets = self.train_targets,
                                           scalerX = self.scaler,
                                           feature_types = self.dataset_info.feature_types,
                                           feature_names = self.dataset_info.feature_names,
                                           seed = kwargs.get('seed', self.configs.seed))
         decode_model.fit(**decode_params)
-        decode_train_preds = decode_model.predict(self.trainX)
         decode_test_preds = decode_model.predict(self.testX)
 
         # Evaluating DECODE
-        decode_train_metrics = calculate_performance_metrics(self.trainY, decode_train_preds)
-        decode_train_metrics['set'] = 'train'
-        decode_train_metrics['fold'] = None
-        decode_train_metrics['model'] = f'DECODE_{self.model_name}'
         decode_test_metrics = calculate_performance_metrics(self.testY, decode_test_preds)
         decode_test_metrics['set'] = 'test'
+        decode_test_metrics['ds_coverage'] = calculate_grid_coverage(points = self.train_dataset, bounds = np.vstack((np.min(self.trainX, axis = 0), np.max(self.trainX, axis = 0))).T, grid = 10)
         decode_test_metrics['fold'] = None
-        decode_test_metrics['model'] = f'DECODE_{self.model_name}'
+        decode_test_metrics['model'] = f'DECODE_{self.model_name}_{typology}'
+        # Getting the XAI metrics
+        xai_sobol_metrics = calculate_xai_metrics(baseline_model, decode_model, self.sobol_test_data, len(np.unique(self.testY)), scaler = self.scaler)
+        xai_test_metrics = calculate_xai_metrics(baseline_model, decode_model, self.testX, len(np.unique(self.testY)), scaler = self.scaler)
+        xai_test_metrics = {f'test_{k}': v for k, v in xai_test_metrics.items()}
+        decode_test_metrics[-1].update(xai_sobol_metrics)
+        decode_test_metrics[-1].update(xai_test_metrics)
 
-        return decode_model, [decode_train_metrics], [decode_test_metrics]
+        return decode_model, [decode_test_metrics]
 
-    def _fit_decode_with_cv(self, baseline_models, decode_params, **kwargs):
+
+    def fit_decode_with_cv(self, baseline_models, decode_params, typology: str = 'orig', **kwargs):
         """
             Auxiliary function for us to fit and evaluate a DECODE model with cross-validation  
             Args:
@@ -168,10 +210,25 @@ class ModelTester:
                 - decode_params (dict): hyperparameters for DECODE
         """
         decode_models, decode_train_metrics, decode_test_metrics = [], [], []
+        self.train_dataset, self.train_targets = [], []
         for i, (trainX, trainY, testX, testY) in enumerate(zip(self.trainX, self.trainY, self.testX, self.testY)):
+            
+            # Preparing the dataset for DECODE based on typology
+            if typology != 'orig':
+                synth_samples = self.generate_synth_dataset(trainX, n_samples = kwargs.get('synth_ds_size', 1000), n_original_samples = min(kwargs.get('synth_ds_original_samples', 20), trainX.shape[0]))
+                if typology == 'synth':
+                    self.train_dataset.append(synth_samples)
+                    self.train_targets.append(baseline_models[i].predict(synth_samples))
+                elif typology == 'mix':
+                    self.train_dataset.append(np.vstack((trainX, synth_samples)))
+                    self.train_targets.append(np.hstack((trainY, baseline_models[i].predict(synth_samples))))
+            else:
+                self.train_dataset.append(trainX)
+                self.train_targets.append(trainY)
+            
             base_decode_model = ClassificationTree(model = baseline_models[i], 
-                                                   dataset = trainX,
-                                                   targets = trainY,
+                                                   dataset = self.train_dataset[i],
+                                                   targets = self.train_targets[i],
                                                    scalerX = self.scaler,
                                                    feature_types = self.dataset_info.feature_types,
                                                    feature_names = self.dataset_info.feature_names,
@@ -179,23 +236,25 @@ class ModelTester:
             decode_model = deepcopy(base_decode_model)
             decode_model.fit(**decode_params)
             decode_models.append(decode_model)
-            decode_train_preds = decode_model.predict(trainX)
             decode_test_preds = decode_model.predict(testX)
-            # Getting the metrics
-            decode_train_metric = calculate_performance_metrics(trainY, decode_train_preds)
+            # Getting the performance metrics
             decode_test_metric = calculate_performance_metrics(testY, decode_test_preds)
-            decode_train_metric['fold'] = i + 1
-            decode_train_metric['set'] = 'train'
-            decode_train_metric['model'] = f'DECODE_{self.model_name}'
             decode_test_metric['fold'] = i + 1
             decode_test_metric['set'] = 'test'
-            decode_test_metric['model'] = f'DECODE_{self.model_name}'
-            decode_train_metrics.append(decode_train_metric)
+            decode_test_metric['ds_coverage'] = calculate_grid_coverage(points = self.train_dataset[i], bounds = np.vstack((np.min(self.trainX[i], axis = 0), np.max(self.trainX[i], axis = 0))).T, grid = 10)
+            decode_test_metric['model'] = f'DECODE_{self.model_name}_{typology}'
             decode_test_metrics.append(decode_test_metric)
+            # Getting the XAI metrics
+            xai_sobol_metrics = calculate_xai_metrics(baseline_models[i], decode_model, self.sobol_test_data, len(np.unique(self.testY[i])), scaler = self.scaler)
+            xai_sobol_metrics = {f'sobol_{k}': v for k, v in xai_sobol_metrics.items()}
+            xai_test_metrics = calculate_xai_metrics(baseline_models[i], decode_model, testX, len(np.unique(self.testY[i])), scaler = self.scaler)
+            xai_test_metrics = {f'test_{k}': v for k, v in xai_test_metrics.items()}
+            decode_test_metrics[-1].update(xai_sobol_metrics)
+            decode_test_metrics[-1].update(xai_test_metrics)
             # Just for "safety"
             del decode_model
         
-        return decode_models, decode_train_metrics, decode_test_metrics
+        return decode_models, decode_test_metrics
     
 
 
@@ -222,21 +281,26 @@ class ModelTester:
         
         # Option 1 - no cross-validation
         if not self.use_cv:
-            model, train_metrics, test_metrics = self._fit_baseline_no_cv(model)
+            model, test_metrics = self.fit_baseline_no_cv(model)
             self.model = model
 
         # Option 2 - cross-validation
         else:
-            models, train_metrics, test_metrics = self._fit_baseline_with_cv(model)
+            models, test_metrics = self.fit_baseline_with_cv(model)
             self.model = models
 
-        return train_metrics, test_metrics
+        return test_metrics
 
 
     # 2. DECODE WITH BASELINE MODELS
-    def train_and_evaluate_decode(self, decode_params: dict, use_cv: bool = False, use_opt_params: bool = False):
+    def train_and_evaluate_decode(self, decode_params: dict, use_cv: bool = False, use_opt_params: bool = False, typology: str = 'orig', **kwargs):
         """
             Function to evaluate a DECODE model for a given model-dataset combination
+            Args:
+                - decode_params (dict): dictionary containing the DECODE hyperparameters to be used for training the DECODE model
+                - use_cv (bool): whether to use cross-validation or not for training the DECODE
+                - use_opt_params (bool): whether to use the optimised hyperparameters for the baseline model or not
+                - typology (str): whether to use the original training dataset ('orig'), a synthetic dataset generated through ESS methodology ('synth') or a mix of both ('mix') for fitting DECODE
         """
         self.use_cv = use_cv
 
@@ -254,22 +318,22 @@ class ModelTester:
         # Option 1 - no cross-validation
         if not self.use_cv:
             # 1.1. Fit the baseline model + metrics
-            model, train_metrics, test_metrics = self._fit_baseline_no_cv(model)
+            model, test_metrics = self.fit_baseline_no_cv(model)
             self.model = model
             # 1.2. Fitting DECODE with the baseline model + metrics
-            decode_model, decode_train_metrics, decode_test_metrics = self._fit_decode_no_cv(self.model, decode_params)
+            decode_model, decode_test_metrics = self.fit_decode_no_cv(self.model, decode_params, typology, **kwargs)
             self.decode_model = decode_model
 
         # Option 2 - cross-validation
         else:
             # 2.1. Fit the baseline models + metrics
-            models, train_metrics, test_metrics = self._fit_baseline_with_cv(model)
+            models, test_metrics = self.fit_baseline_with_cv(model)
             self.model = models
             # 2.2. Fitting DECODE with the baseline models + metrics
-            decode_models, decode_train_metrics, decode_test_metrics = self._fit_decode_with_cv(self.model, decode_params)
+            decode_models, decode_test_metrics = self.fit_decode_with_cv(self.model, decode_params, typology, **kwargs)
             self.decode_models = decode_models
 
-        return train_metrics, test_metrics, decode_train_metrics, decode_test_metrics
+        return test_metrics, decode_test_metrics
 
 
 
@@ -294,11 +358,11 @@ if __name__ == '__main__':
             tester = ModelTester(model_name = model_name, dataset_name = dataset_name, use_folds = True)
 
             # Training and evaluating the baseline + DECODE models 
-            base_train_metrics, base_test_metrics, decode_train_metrics, decode_test_metrics = tester.train_and_evaluate_decode(decode_params = decode_params, use_cv = True, use_opt_params = True)
+            base_test_metrics, decode_test_metrics = tester.train_and_evaluate_decode(decode_params = decode_params, use_cv = True, use_opt_params = True)
 
             # Storing the results in a DataFrame
             results_path = configs.folders.results
-            results_df = pd.DataFrame(base_train_metrics + base_test_metrics + decode_train_metrics + decode_test_metrics)
+            results_df = pd.DataFrame(base_test_metrics + decode_test_metrics)
             results_df['dataset'] = dataset_name
             results_df.to_csv(os.path.join(results_path, f'{dataset_name}_{model_name}_results.csv'), index = False)
 
