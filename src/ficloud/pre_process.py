@@ -13,6 +13,8 @@ import joblib
 from sklearn.model_selection import StratifiedKFold
 from utils import load_configs
 from pmlb import fetch_data
+from scipy.stats.qmc import Sobol, scale
+from ess.utils import calculate_grid_coverage
 
 
 class PreProcess:
@@ -120,20 +122,34 @@ class PreProcess:
             self.train_idx.append(train_index)
             self.test_idx.append(test_index)
         
-        # 7. STORING THE PRE_PROCESSED DATA
+        # 7. GENERATE A SOBOL-BASED SAMPLED DATASET THAT COVERS THE FEATURE SPACE (TO BE USED FOR EVALUATION PURPOSES)
+        feature_bounds = np.vstack((np.min(self.X, axis = 0), np.max(self.X, axis = 0))).T
+        rng = np.random.default_rng(self.configs.seed)
+        initial_sobol_sample_number = 1000
+        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
+        test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
+        while calculate_grid_coverage(points = test_sobol_samples, bounds = feature_bounds, grid = 25) < 0.10:
+            initial_sobol_sample_number *= 2
+            test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
+            test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
+        self.test_sobol_samples = test_sobol_samples
+
+        # 8. STORING THE PRE_PROCESSED DATA
         if store_data:
             save_dir = os.path.join(self.configs.folders.data, self.dataset_name.lower())
             os.makedirs(save_dir, exist_ok = True)
 
-            # 7.1. Original dataset
+            # 8.1. Original dataset
             np.savez_compressed(os.path.join(save_dir, 'data.npz'), features = self.X, labels = self.y)
-            # 7.2. Train-test index splits
+            # 8.2. Train-test index splits
             np.savez_compressed(os.path.join(save_dir, 'train_splits.npz'), train_idx = np.array(self.train_idx, dtype = object))
             np.savez_compressed(os.path.join(save_dir, 'test_splits.npz'), test_idx = np.array(self.test_idx, dtype = object))      
-            # 7.3. Scaler (if applicable)
+            # 8.3. Sobol test set
+            np.savez_compressed(os.path.join(save_dir, 'test_sobol_samples.npz'), test_sobol_samples = self.test_sobol_samples)
+            # 8.4. Scaler (if applicable)
             if self.scaler is not None:
                 joblib.dump(self.scaler, os.path.join(save_dir, 'scaler.pkl'))   
-            # 7.4. Additional relevant information
+            # 8.5. Additional relevant information
             info_dict = {
                 'feature_names': self.feature_names,
                 'feature_types': self.feature_types,
