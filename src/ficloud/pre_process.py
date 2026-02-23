@@ -11,7 +11,7 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.model_selection import train_test_split
 import joblib
 from sklearn.model_selection import StratifiedKFold
-from utils import load_configs
+from .utils import load_configs
 from pmlb import fetch_data
 from scipy.stats.qmc import Sobol, scale
 from ess.utils import calculate_grid_coverage
@@ -126,12 +126,12 @@ class PreProcess:
         feature_bounds = np.vstack((np.min(self.X, axis = 0), np.max(self.X, axis = 0))).T
         rng = np.random.default_rng(self.configs.seed)
         initial_sobol_sample_number = 1000
-        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
+        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = self.X.shape[0])
         test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
-        while calculate_grid_coverage(points = test_sobol_samples, bounds = feature_bounds, grid = 25) < 0.10:
-            initial_sobol_sample_number *= 2
-            test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
-            test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
+        # while calculate_grid_coverage(points = test_sobol_samples, bounds = feature_bounds, grid = 25) < 0.10:
+        #     initial_sobol_sample_number *= 2
+        #     test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
+        #     test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
         self.test_sobol_samples = test_sobol_samples
 
         # 8. STORING THE PRE_PROCESSED DATA
