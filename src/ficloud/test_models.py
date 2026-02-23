@@ -196,8 +196,8 @@ class ModelTester:
         xai_sobol_metrics = calculate_xai_metrics(baseline_model, decode_model, self.sobol_test_data, len(np.unique(self.testY)), scaler = self.scaler)
         xai_test_metrics = calculate_xai_metrics(baseline_model, decode_model, self.testX, len(np.unique(self.testY)), scaler = self.scaler)
         xai_test_metrics = {f'test_{k}': v for k, v in xai_test_metrics.items()}
-        decode_test_metrics[-1].update(xai_sobol_metrics)
-        decode_test_metrics[-1].update(xai_test_metrics)
+        decode_test_metrics.update(xai_sobol_metrics)
+        decode_test_metrics.update(xai_test_metrics)
 
         return decode_model, [decode_test_metrics]
 
