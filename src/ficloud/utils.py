@@ -53,6 +53,7 @@ def load_dataset(dataset_name: str, use_folds: bool = True):
      
     # Load data + scaler
     data = np.load(os.path.join(data_path, dataset_name.lower(), 'data.npz'))
+    sobol_test_data = np.load(os.path.join(data_path, dataset_name.lower(), 'test_sobol_samples.npz'), allow_pickle=True)['test_sobol_samples']
     train_splits = np.load(os.path.join(data_path, dataset_name.lower(), "train_splits.npz"), allow_pickle=True)['train_idx']
     test_splits = np.load(os.path.join(data_path, dataset_name.lower(), "test_splits.npz"), allow_pickle=True)['test_idx']
     try:
@@ -63,7 +64,7 @@ def load_dataset(dataset_name: str, use_folds: bool = True):
     if not use_folds:
         trainX, trainY = X[train_splits[0].astype(int)], y[train_splits[0].astype(int)]
         testX, testY = X[test_splits[0].astype(int)], y[test_splits[0].astype(int)]
-        return trainX, trainY, testX, testY, scaler
+        return trainX, trainY, testX, testY, sobol_test_data, scaler
     else:
         trainX, trainY, testX, testY = [], [], [], []
         for fold_idx in range(len(train_splits)):
@@ -71,7 +72,7 @@ def load_dataset(dataset_name: str, use_folds: bool = True):
             trainY.append(y[train_splits[fold_idx].astype(int)])
             testX.append(X[test_splits[fold_idx].astype(int)])
             testY.append(y[test_splits[fold_idx].astype(int)])
-        return trainX, trainY, testX, testY, scaler   
+        return trainX, trainY, testX, testY, sobol_test_data, scaler   
     
 
 def load_base_model(model_name: str):
@@ -129,6 +130,33 @@ def calculate_performance_metrics(true_labels, predictions):
         'recall': recall_score(true_labels, predictions, average = 'weighted'),
         'mcc': matthews_corrcoef(true_labels, predictions),
     }
+    return metrics
+
+
+def calculate_xai_metrics(bb_model, surr_model, X, n_classes, scaler):
+    """
+        Function that will return adictionary containing 2 main metrics - Jaccard and Fidelity - that evaluate and compare the performance from the black-box and its surrogate model.
+        Args:
+            - bb_model: the black-box model object
+            - surr_model: the surrogate model object
+            - X (np.ndarray): the data features on which the predictions will be made
+            - n_classes (int): number of classes in the classification task
+            - scaler (StandardScaler or None): the scaler used for normalisation (if it exists)
+        Returns:
+            - metrics (dict): dictionary containing the calculated XAI metrics
+    """
+    if scaler is not None:
+        scaled_X = scaler.transform(X)
+        bb_preds = bb_model.predict(scaled_X)
+    else:
+        bb_preds = bb_model.predict(X)
+    surr_preds = surr_model.predict(X)
+
+    metrics = {
+        'fidelity': fidelity_score(bb_preds, surr_preds),
+        'jaccard': jaccard_similarity_global(bb_model, surr_model, X, n_classes, scaler = scaler)
+    }
+
     return metrics
 
 
@@ -245,7 +273,7 @@ def jaccard_similarity_neighbourhood(bb_model, surr_model,
     return np.mean(overall_jaccard), boundary_X, neighbour_samples
 
 
-def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: int):
+def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: int, scaler = None):
     """
         Function to calculate the global Jaccard similarity index between the predictions of the black-box model and the surrogate model on a given dataset. The global Jaccard similarity index is defined as the size of the intersection of the two sets of predictions divided by the size of the union of the two sets of predictions.
         Args:
@@ -253,9 +281,13 @@ def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: in
             - surr_model: the surrogate model object
             - X (np.ndarray): the data features on which the predictions will be made
             - n_classes (int): number of classes in the classification task
+            - scaler (StandardScaler or None): the scaler used for normalisation (if it exists)
     """ 
-
-    bb_preds = bb_model.predict(X)
+    if scaler is not None:
+        scaled_X = scaler.transform(X)
+        bb_preds = bb_model.predict(scaled_X)
+    else:
+        bb_preds = bb_model.predict(X)
     surr_preds = surr_model.predict(X)
 
     overall_jaccard = np.zeros(n_classes, dtype = float)
