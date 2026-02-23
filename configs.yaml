@@ -17,11 +17,16 @@ datasets: ['iris', 'pendigits', 'wine_recognition', 'new_thyroid']
 seed: 17
 opt_runs: 500
 
-
-# decode hyperparameters
+# DECODE hyperparameters
 decode_hyperparams:
   max_depth: 10
   min_impurity_decrease: 1e-8
   min_samples_split: 2
   criterium: 'log_loss'
 
+# Synth DS sizes (based on study 3 - synthetic dataset tests)
+synth_ds_sizes:
+  iris: 20000
+  pendigits: 1000000
+  wine_recognition: 1000000
+  new_thyroid: 100000

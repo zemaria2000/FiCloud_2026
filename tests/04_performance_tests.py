@@ -68,7 +68,7 @@ if __name__ == '__main__':
             for ds_typology in ['orig', 'synth', 'mix']:
                                 
                 # Training and evaluating the baseline + DECODE models 
-                _, decode_test_metrics = tester.fit_decode_with_cv(baseline_models = base_models, decode_params = decode_params, typology = ds_typology, synth_ds_size = 10000, synth_ds_original_samples = 100)
+                _, decode_test_metrics = tester.fit_decode_with_cv(baseline_models = base_models, decode_params = decode_params, typology = ds_typology, synth_ds_size = int(configs.synth_ds_sizes[dataset_name]), synth_ds_original_samples = 0.01*int(configs.synth_ds_sizes[dataset_name]))
                 aux_df = pd.DataFrame(decode_test_metrics)
                 aux_df['typology'] = ds_typology
                 os.makedirs(model_results_path, exist_ok = True)

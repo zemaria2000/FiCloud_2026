@@ -119,8 +119,8 @@ if __name__ == '__main__':
             decode_synth, _ = model_tester.fit_decode_no_cv(baseline_model = model,
                                                            decode_params = decode_hyperparams,
                                                            typology = 'synth',
-                                                           synth_ds_size = 10000,
-                                                           synth_ds_original_samples = 100)
+                                                           synth_ds_size = int(configs.synth_ds_sizes[dataset_name]),
+                                                           synth_ds_original_samples = 0.01*int(configs.synth_ds_sizes[dataset_name]))
             # Compute decode feature importances
             decode_synth_imps = decode_synth.compute_feature_importance()
 
@@ -129,8 +129,8 @@ if __name__ == '__main__':
             decode_mix, _ = model_tester.fit_decode_no_cv(baseline_model = model,
                                                            decode_params = decode_hyperparams,
                                                            typology = 'mix',
-                                                           synth_ds_size = 10000,
-                                                           synth_ds_original_samples = 100)
+                                                           synth_ds_size = int(configs.synth_ds_sizes[dataset_name]),
+                                                           synth_ds_original_samples = 0.01*int(configs.synth_ds_sizes[dataset_name]))
             # Compute decode feature importances
             decode_mix_imps = decode_mix.compute_feature_importance()
 
