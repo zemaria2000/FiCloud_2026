@@ -20,7 +20,7 @@ opt_runs: 500
 
 # decode hyperparameters
 decode_hyperparams:
-  max_depth: 6
+  max_depth: 10
   min_impurity_decrease: 1e-8
   min_samples_split: 2
   criterium: 'log_loss'
