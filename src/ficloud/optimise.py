@@ -351,5 +351,5 @@ if __name__ == '__main__':
         for model_name in configs.baseline_models:
             print(f'Optimising model: {model_name} on dataset: {dataset_name}')
             optimiser = OptimiseModel(model_name = model_name, dataset_name = dataset_name)
-            optimiser.run_optimisation(n_trials = 10)
+            optimiser.run_optimisation(n_trials = configs.opt_runs)
             optimiser.store_opt_results(opt_name = f'{model_name}', store_params = True)

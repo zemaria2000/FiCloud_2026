@@ -20,10 +20,10 @@ with open('configs.yaml', 'r') as f:
 
 # Default DECODE hyperparams
 decode_params = {
-    'max_depth': 6,
-    'min_samples_split': 1,
-    'criterium': 'log_loss',
-    'min_impurity_decrease': 1e-8
+    'max_depth': int(configs.decode_hyperparams.max_depth),
+    'min_samples_split': int(configs.decode_hyperparams.min_samples_split),
+    'min_impurity_decrease': float(configs.decode_hyperparams.min_impurity_decrease),
+    'criterium': str(configs.decode_hyperparams.criterium),
 }
 
 overall_results_df = pd.DataFrame()
