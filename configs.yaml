@@ -7,6 +7,7 @@ folders:
   data: data
   datasets: datasets
   optimisations: optimisations
+  others: others
 
 
 # General configurations for the comparative study
@@ -14,3 +15,13 @@ baseline_models: ['logreg', 'svm', 'knn', 'mlp']
 # datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
 datasets: ['iris', 'pendigits', 'wine_recognition', 'new_thyroid']
 seed: 17
+opt_runs: 500
+
+
+# decode hyperparameters
+decode_hyperparams:
+  max_depth: 6
+  min_impurity_decrease: 1e-8
+  min_samples_split: 2
+  criterium: 'log_loss'
+
