@@ -36,7 +36,7 @@ if __name__ == '__main__':
         rng = np.random.default_rng(seed = configs.seed)
         sampler = FaissFlatL2NN(dimension = X.shape[1], seed = configs.seed)
 
-        for n_samples in tqdm.tqdm([100, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000], desc = 'Sizes'):
+        for n_samples in tqdm.tqdm([100, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 500000, 1000000], desc = 'Sizes'):
 
             # Generating the synthetic dataset through ESS
             init_indices = rng.choice(X.shape[0], size = min(int(n_samples*0.05), X.shape[0]), replace = False)
