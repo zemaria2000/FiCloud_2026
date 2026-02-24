@@ -13,9 +13,10 @@ folders:
 # General configurations for the comparative study
 baseline_models: ['logreg', 'svm', 'knn', 'mlp']
 # datasets: ['hawks', 'iris', 'pendigits', 'wine_recognition', 'new_thyroid']
-datasets: ['iris', 'pendigits', 'wine_recognition', 'new_thyroid']
+datasets: ['ripley', 'iris', 'new_thyroid', 'banana', 'ecoli', 'phoneme', 'prnn_synth', 'hawks', 'irish', 'prnn_crabs']
+datasets_2d: ['ripley', 'banana', 'prnn_synth']
 seed: 17
-opt_runs: 10
+opt_runs: 200
 
 # DECODE hyperparameters
 decode_hyperparams:
