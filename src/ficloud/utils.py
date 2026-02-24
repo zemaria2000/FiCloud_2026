@@ -133,7 +133,7 @@ def calculate_performance_metrics(true_labels, predictions):
     return metrics
 
 
-def calculate_xai_metrics(bb_model, surr_model, X, n_classes, scaler):
+def calculate_xai_metrics(bb_model, surr_model, X, n_classes, scaler, num_feature_indices):
     """
         Function that will return adictionary containing 2 main metrics - Jaccard and Fidelity - that evaluate and compare the performance from the black-box and its surrogate model.
         Args:
@@ -142,11 +142,13 @@ def calculate_xai_metrics(bb_model, surr_model, X, n_classes, scaler):
             - X (np.ndarray): the data features on which the predictions will be made
             - n_classes (int): number of classes in the classification task
             - scaler (StandardScaler or None): the scaler used for normalisation (if it exists)
+            - num_feature_indices (int): numerical features to be scaled
         Returns:
             - metrics (dict): dictionary containing the calculated XAI metrics
     """
     if scaler is not None:
-        scaled_X = scaler.transform(X)
+        scaled_X = X.copy()
+        scaled_X[:, num_feature_indices] = scaler.transform(X[:, num_feature_indices])
         bb_preds = bb_model.predict(scaled_X)
     else:
         bb_preds = bb_model.predict(X)
@@ -154,7 +156,7 @@ def calculate_xai_metrics(bb_model, surr_model, X, n_classes, scaler):
 
     metrics = {
         'fidelity': fidelity_score(bb_preds, surr_preds),
-        'jaccard': jaccard_similarity_global(bb_model, surr_model, X, n_classes, scaler = scaler)
+        'jaccard': jaccard_similarity_global(bb_model, surr_model, X, n_classes, scaler = scaler, num_feature_indices = num_feature_indices)
     }
 
     return metrics
@@ -273,7 +275,7 @@ def jaccard_similarity_neighbourhood(bb_model, surr_model,
     return np.mean(overall_jaccard), boundary_X, neighbour_samples
 
 
-def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: int, scaler = None):
+def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: int, scaler = None, num_feature_indices = None):
     """
         Function to calculate the global Jaccard similarity index between the predictions of the black-box model and the surrogate model on a given dataset. The global Jaccard similarity index is defined as the size of the intersection of the two sets of predictions divided by the size of the union of the two sets of predictions.
         Args:
@@ -282,9 +284,11 @@ def jaccard_similarity_global(bb_model, surr_model, X: np.ndarray, n_classes: in
             - X (np.ndarray): the data features on which the predictions will be made
             - n_classes (int): number of classes in the classification task
             - scaler (StandardScaler or None): the scaler used for normalisation (if it exists)
+            - num_feature_indices (list of int or None): indices of the numerical features in X
     """ 
     if scaler is not None:
-        scaled_X = scaler.transform(X)
+        scaled_X = X.copy()
+        scaled_X[:, num_feature_indices] = scaler.transform(X[:, num_feature_indices])
         bb_preds = bb_model.predict(scaled_X)
     else:
         bb_preds = bb_model.predict(X)
