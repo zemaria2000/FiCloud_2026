@@ -207,7 +207,7 @@ if __name__ == '__main__':
         ax.set_xlim(1.1*np.min(tester.trainX[:, 0]), 1.1*np.max(tester.trainX[:, 0]))
         ax.set_ylim(1.1*np.min(tester.trainX[:, 1]), 1.1*np.max(tester.trainX[:, 1]))
         ax.legend()
-        fig.savefig(os.path.join(figures_path, f'original_dataset.pdf'), dpi = 300)
+        fig.savefig(os.path.join(figures_path, f'{dataset_name}_original_dataset.pdf'), dpi = 300)
 
 
         ###################################################################################
@@ -240,7 +240,7 @@ if __name__ == '__main__':
         ax.set_xlim(1.1*np.min(tester.trainX[:, 0]), 1.1*np.max(tester.trainX[:, 0]))
         ax.set_ylim(1.1*np.min(tester.trainX[:, 1]), 1.1*np.max(tester.trainX[:, 1]))
         ax.legend()
-        fig.savefig(os.path.join(figures_path, f'{model_name}_decision_boundary.pdf'), dpi = 300)
+        fig.savefig(os.path.join(figures_path, f'{dataset_name}_decision_boundary.pdf'), dpi = 300)
 
         
         ######################################################################################
@@ -297,7 +297,7 @@ if __name__ == '__main__':
             ax.contour(xx, yy, Z, levels=[0.5], colors = "red", linewidths = 2.5)
         ax.scatter(tester.trainX[tester.trainY == 0][:, 0], tester.trainX[tester.trainY == 0][:, 1], color = palettes.custom_palette[0], marker = 'o',label = 'Class 0', s = 10)
         ax.scatter(tester.trainX[tester.trainY == 1][:, 0], tester.trainX[tester.trainY == 1][:, 1], color = palettes.custom_palette[1], marker = 's', label = 'Class 1', s = 10)
-        fig.savefig(os.path.join(figures_path, f'{model_name}_decode_rules_original_ds.pdf'), dpi = 300)
+        fig.savefig(os.path.join(figures_path, f'{dataset_name}_decode_original.pdf'), dpi = 300)
 
         ######################################################################################
         ############################## 5. SYNTHETIC DS ANALYSIS ##############################
@@ -341,7 +341,7 @@ if __name__ == '__main__':
                     ax.set_xlim(np.min(tester.trainX[:, 0]), np.max(tester.trainX[:, 0]))
                     ax.set_ylim(np.min(tester.trainX[:, 1]), np.max(tester.trainX[:, 1]))
                     ax.legend()
-                    fig.savefig(os.path.join(figures_path, f'{model_name}_synthetic_dataset_{synth_ds_size}_samples.pdf'), dpi = 300)
+                    fig.savefig(os.path.join(figures_path, f'{dataset_name}_synth_dataset.pdf'), dpi = 300)
 
                 # FITTING AND EVALUATING DECODE WITH THE SYNTHETIC DATASET
                 decode = ClassificationTree(model = model, scalerX = tester.scaler, scalerY = None,
@@ -397,7 +397,7 @@ if __name__ == '__main__':
                     ax.scatter(tester.trainX[tester.trainY == 0][:, 0], tester.trainX[tester.trainY == 0][:, 1], color = palettes.custom_palette[0], marker = 'o', label = 'Class 0', s = 10)
                     ax.scatter(tester.trainX[tester.trainY == 1][:, 0], tester.trainX[tester.trainY == 1][:, 1], color = palettes.custom_palette[1], marker = 's', label = 'Class 1', s = 10)
 
-                    fig.savefig(os.path.join(figures_path, f'{model_name}_decode_rules_synth_ds_{synth_ds_size}_samples_run{run}.pdf'), dpi = 300)
+                    fig.savefig(os.path.join(figures_path, f'{dataset_name}_decode_synth_{synth_ds_size}.pdf'), dpi = 300)
 
             # Averaging the metrics over the 5 runs for each model and synthetic dataset size
             five_run_metrics_avg = five_run_metrics.groupby(['model', 'used_ds']).mean().reset_index()
