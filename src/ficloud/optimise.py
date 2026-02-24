@@ -165,7 +165,7 @@ class OptimiseModel:
 
     def _generate_hyperparams_svm(self, trial):
         c = trial.suggest_float('C', 1e-3, 10, log = True)
-        kernel = trial.suggest_categorical('kernel', ['linear', 'poly', 'sigmoid'])
+        kernel = trial.suggest_categorical('kernel', ['linear', 'poly', 'rbf', 'sigmoid'])
         # Conditional hyperparameters
         if kernel == 'poly':
             degree = trial.suggest_int('degree', 2, 3)
