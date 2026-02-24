@@ -46,6 +46,8 @@ class ModelTester:
         with open(os.path.join(self.configs.folders.data, dataset_name.lower(), 'additional_info.yaml'), 'r') as f:
             dataset_info = yaml.safe_load(f)
         self.dataset_info = Munch.fromDict(dataset_info)
+        self.num_feature_idx = [i for i, ft in enumerate(self.dataset_info.feature_types) if ft == 'N']
+        self.cat_feature_idx = [i for i, ft in enumerate(self.dataset_info.feature_types) if ft == 'C']
 
 
     def _load_opt_params(self, model):
@@ -75,7 +77,7 @@ class ModelTester:
         rng = np.random.default_rng(self.configs.seed)
 
         # Choosing a set of original samples
-        init_indices = rng.choice(X.shape[0], size = n_original_samples, replace = False)
+        init_indices = rng.choice(int(X.shape[0]), size = int(n_original_samples), replace = False)
         init_samples = X[init_indices]
 
         # Synthetic dataset generation
@@ -86,8 +88,26 @@ class ModelTester:
             bounds = feature_bounds,
             n = n_samples,
             nn_instance = sampler)
+        
+        # In case we have categorical features
+        if len(self.num_feature_idx) != len(self.dataset_info.feature_types):
+            # Continuous samples
+            cont_samples = synth_samples[:, self.num_feature_idx]
+            # Categorical samples
+            cat_samples = np.zeros_like(synth_samples[:, self.cat_feature_idx])
+            for i, ft in enumerate(self.cat_feature_idx):
+                n_categories = len(np.unique(X[:, ft]))
+                bins = np.linspace(feature_bounds[ft, 0], feature_bounds[ft, 1], n_categories + 1)  # Because we are technically under the "original feature bounds" (lowest cat - highest cat)
+                cat_values = np.digitize(synth_samples[:, ft], bins) - 1
+                cat_samples[:, i] = cat_values   
+            # Generating the final synthetic dataset
+            x_synth = np.zeros_like(synth_samples)
+            x_synth[:, self.num_feature_idx] = cont_samples
+            x_synth[:, self.cat_feature_idx] = cat_samples
+        else:
+            x_synth = synth_samples
 
-        return synth_samples
+        return x_synth
 
 
     #######################################################################################
@@ -101,11 +121,9 @@ class ModelTester:
                 - model: model instance to be fitted
         """
         if self.dataset_info.scaler:
-            feature_types = self.dataset_info.feature_types
-            num_features_idx = [i for i, ft in enumerate(feature_types) if ft == 'N']
             trainX_scaled, testX_scaled = deepcopy(self.trainX), deepcopy(self.testX)
-            trainX_scaled[:, num_features_idx] = self.scaler.transform(trainX_scaled[:, num_features_idx])
-            testX_scaled[:, num_features_idx] = self.scaler.transform(testX_scaled[:, num_features_idx])
+            trainX_scaled[:, self.num_features_idx] = self.scaler.transform(trainX_scaled[:, self.num_features_idx])
+            testX_scaled[:, self.num_features_idx] = self.scaler.transform(testX_scaled[:, self.num_features_idx])
         else:
             trainX_scaled, testX_scaled = deepcopy(self.trainX), deepcopy(self.testX)
 
@@ -132,11 +150,9 @@ class ModelTester:
         for i, (trainX, trainY, testX, testY) in enumerate(zip(self.trainX, self.trainY, self.testX, self.testY)):
             # Scaling the data
             if self.dataset_info.scaler:
-                feature_types = self.dataset_info.feature_types
-                num_features_idx = [i for i, ft in enumerate(feature_types) if ft == 'N']
                 trainX_scaled, testX_scaled = deepcopy(trainX), deepcopy(testX)
-                trainX_scaled[:, num_features_idx] = self.scaler.transform(trainX_scaled[:, num_features_idx])
-                testX_scaled[:, num_features_idx] = self.scaler.transform(testX_scaled[:, num_features_idx])
+                trainX_scaled[:, self.num_feature_idx] = self.scaler.transform(trainX_scaled[:, self.num_feature_idx])
+                testX_scaled[:, self.num_feature_idx] = self.scaler.transform(testX_scaled[:, self.num_feature_idx])
             else:
                 trainX_scaled, testX_scaled = deepcopy(trainX), deepcopy(testX)
             current_model = deepcopy(model)
@@ -167,7 +183,12 @@ class ModelTester:
             synth_samples = self.generate_synth_dataset(self.trainX, n_samples = kwargs.get('synth_ds_size', 1000), n_original_samples = min(kwargs.get('synth_ds_original_samples', 20), self.trainX.shape[0]))
             if typology == 'synth':
                 self.train_dataset = synth_samples
-                self.train_targets = baseline_model.predict(synth_samples)
+                if self.scaler is not None:
+                    synth_samples_scaled = synth_samples.copy()
+                    synth_samples_scaled[:, self.num_feature_idx] = self.scaler.transform(synth_samples[:, self.num_feature_idx])
+                else:
+                    synth_samples_scaled = synth_samples
+                self.train_targets = baseline_model.predict(synth_samples_scaled)
             elif typology == 'mix':
                 self.train_dataset = np.vstack((self.trainX, synth_samples))
                 self.train_targets = np.hstack((self.trainY, baseline_model.predict(synth_samples)))
@@ -193,8 +214,8 @@ class ModelTester:
         decode_test_metrics['fold'] = None
         decode_test_metrics['model'] = f'DECODE_{self.model_name}_{typology}'
         # Getting the XAI metrics
-        xai_sobol_metrics = calculate_xai_metrics(baseline_model, decode_model, self.sobol_test_data, len(np.unique(self.testY)), scaler = self.scaler)
-        xai_test_metrics = calculate_xai_metrics(baseline_model, decode_model, self.testX, len(np.unique(self.testY)), scaler = self.scaler)
+        xai_sobol_metrics = calculate_xai_metrics(baseline_model, decode_model, self.sobol_test_data, len(np.unique(self.testY)), scaler = self.scaler, num_feature_indices = self.num_feature_idx)
+        xai_test_metrics = calculate_xai_metrics(baseline_model, decode_model, self.testX, len(np.unique(self.testY)), scaler = self.scaler, num_feature_indices = self.num_feature_idx)
         xai_test_metrics = {f'test_{k}': v for k, v in xai_test_metrics.items()}
         decode_test_metrics.update(xai_sobol_metrics)
         decode_test_metrics.update(xai_test_metrics)
@@ -218,7 +239,12 @@ class ModelTester:
                 synth_samples = self.generate_synth_dataset(trainX, n_samples = kwargs.get('synth_ds_size', 1000), n_original_samples = min(kwargs.get('synth_ds_original_samples', 20), trainX.shape[0]))
                 if typology == 'synth':
                     self.train_dataset.append(synth_samples)
-                    self.train_targets.append(baseline_models[i].predict(synth_samples))
+                    if self.scaler is not None:
+                        synth_samples_scaled = synth_samples.copy()
+                        synth_samples_scaled[:, self.num_feature_idx] = self.scaler.transform(synth_samples[:, self.num_feature_idx])
+                    else:
+                        synth_samples_scaled = synth_samples
+                    self.train_targets.append(baseline_models[i].predict(synth_samples_scaled))
                 elif typology == 'mix':
                     self.train_dataset.append(np.vstack((trainX, synth_samples)))
                     self.train_targets.append(np.hstack((trainY, baseline_models[i].predict(synth_samples))))
@@ -245,9 +271,9 @@ class ModelTester:
             decode_test_metric['model'] = f'DECODE_{self.model_name}_{typology}'
             decode_test_metrics.append(decode_test_metric)
             # Getting the XAI metrics
-            xai_sobol_metrics = calculate_xai_metrics(baseline_models[i], decode_model, self.sobol_test_data, len(np.unique(self.testY[i])), scaler = self.scaler)
+            xai_sobol_metrics = calculate_xai_metrics(baseline_models[i], decode_model, self.sobol_test_data, len(np.unique(self.testY[i])), scaler = self.scaler, num_feature_indices = self.num_feature_idx)
             xai_sobol_metrics = {f'sobol_{k}': v for k, v in xai_sobol_metrics.items()}
-            xai_test_metrics = calculate_xai_metrics(baseline_models[i], decode_model, testX, len(np.unique(self.testY[i])), scaler = self.scaler)
+            xai_test_metrics = calculate_xai_metrics(baseline_models[i], decode_model, testX, len(np.unique(self.testY[i])), scaler = self.scaler, num_feature_indices = self.num_feature_idx)
             xai_test_metrics = {f'test_{k}': v for k, v in xai_test_metrics.items()}
             decode_test_metrics[-1].update(xai_sobol_metrics)
             decode_test_metrics[-1].update(xai_test_metrics)
