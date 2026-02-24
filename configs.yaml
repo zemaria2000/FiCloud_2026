@@ -16,7 +16,7 @@ baseline_models: ['logreg', 'svm', 'knn', 'mlp']
 datasets: ['ripley', 'iris', 'new_thyroid', 'banana', 'ecoli', 'phoneme', 'prnn_synth', 'hawks', 'irish', 'prnn_crabs']
 datasets_2d: ['ripley', 'banana', 'prnn_synth']
 seed: 17
-opt_runs: 200
+opt_runs: 500 
 
 # DECODE hyperparameters
 decode_hyperparams:
@@ -28,6 +28,6 @@ decode_hyperparams:
 # Synth DS sizes (based on study 3 - synthetic dataset tests)
 synth_ds_sizes:
   iris: 20000
-  pendigits: 1000000
-  wine_recognition: 1000000
+  pendigits: 100000
+  wine_recognition: 100000
   new_thyroid: 100000
