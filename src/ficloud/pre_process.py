@@ -68,15 +68,21 @@ class PreProcess:
                 - **kwargs: Additional keyword arguments for pre-processing.
         """
 
-        # NOTE: Ripley dataset is not to be pre-processed (it is only used for a first benchmark assessment)
-
+        # NOTE: Ripley + Hawks datasets will have some different procedures!
         np.random.seed(kwargs.get('seed', self.configs.seed))
 
-        # 1. DATA LOADING - adapted to PMLB benchmark repository
-        if self.dataset_name.lower() != 'hawks':
+        # 1. DATA LOADING - adapted to PMLB benchmark repository datasets except for hawks and ripley
+        if self.dataset_name.lower() == 'ripley':
+            train = np.genfromtxt(os.path.join(self.configs.folders.datasets, 'ripley', 'SYNTH.TR'), skip_header=1)
+            test  = np.genfromtxt(os.path.join(self.configs.folders.datasets, 'ripley', 'SYNTH.TE'), skip_header=1)
+            x = np.concatenate((train, test), axis = 0)
+            self.ds = pd.DataFrame(x, columns = ['x1', 'x2', 'target'])
+            self.ds['target'] = self.ds['target'].astype(int)
+        elif self.dataset_name.lower() != 'hawks':
             self.ds = fetch_data(self.dataset_name)
         else:
             self.ds = pd.read_csv(os.path.join(self.configs.folders.datasets, self.dataset_name.lower(), 'hawks.tsv'), sep = '\t')
+
         features = self.ds.drop('target', axis = 1)
         labels = self.ds['target']
         self.feature_names = features.columns.tolist()
@@ -104,13 +110,17 @@ class PreProcess:
         
         # 5. DATASET NORMALISATION
         # Z-normalisation for the dataset
-        if 'N' in self.feature_types:
-            self.scaler = StandardScaler()
-            # NOTE: Fitting the scaler only for the numerical features
-            self.num_features_indices = [i for i, ft in enumerate(self.feature_types) if ft == 'N']
-            self.scaler.fit(self.X[:, self.num_features_indices])
+        if self.dataset_name not in self.configs.datasets_2d:
+            if 'N' in self.feature_types:
+                self.scaler = StandardScaler()
+                # NOTE: Fitting the scaler only for the numerical features
+                self.num_features_indices = [i for i, ft in enumerate(self.feature_types) if ft == 'N']
+                self.scaler.fit(self.X[:, self.num_features_indices])
+            else:
+                self.scaler = None        
+                self.num_features_indices = None
         else:
-            self.scaler = None        
+            self.scaler = None
             self.num_features_indices = None
 
         # 6. STRATIFIED K-FOLD SPLIT - for a fairer evaluation of different methods
@@ -125,9 +135,9 @@ class PreProcess:
         # 7. GENERATE A SOBOL-BASED SAMPLED DATASET THAT COVERS THE FEATURE SPACE (TO BE USED FOR EVALUATION PURPOSES)
         feature_bounds = np.vstack((np.min(self.X, axis = 0), np.max(self.X, axis = 0))).T
         rng = np.random.default_rng(self.configs.seed)
-        initial_sobol_sample_number = 1000
-        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = self.X.shape[0])
-        test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
+        n_samples = 500
+        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = n_samples)
+        test_sobol_samples = scale(test_sobol_samples, feature_bounds[:, 0], feature_bounds[:, 1] + 1e-8)
         # while calculate_grid_coverage(points = test_sobol_samples, bounds = feature_bounds, grid = 25) < 0.10:
         #     initial_sobol_sample_number *= 2
         #     test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
