@@ -5,7 +5,7 @@ folders:
   logs: logs
   models: models
   data: data
-  datasets: datasets
+  datasets: datasetsBanana
   optimisations: optimisations
   others: others
 
@@ -27,7 +27,14 @@ decode_hyperparams:
 
 # Synth DS sizes (based on study 3 - synthetic dataset tests)
 synth_ds_sizes:
+  ripley: 5000
   iris: 20000
-  pendigits: 100000
-  wine_recognition: 100000
-  new_thyroid: 100000
+  banana: 5000
+  ecoli: 50000
+  phoneme: 50000
+  prnn_synth: 2500
+  hawks: 50000
+  new_thyroid: 50000
+  irish: 50000
+  prnn_crabs: 50000
+
