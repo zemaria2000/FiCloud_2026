@@ -156,7 +156,7 @@ decode_params = {
     'min_impurity_decrease': 0,
     'min_samples_split': 1,
     'criterium': 'log_loss',
-    'max_depth': 5
+    'max_depth': 7
 }
 
 # Auxiliary DFs
