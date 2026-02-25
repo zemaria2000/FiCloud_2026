@@ -83,23 +83,35 @@ if __name__ == '__main__':
             # Choose a set of background samples
             background_idx = rng.choice(np.arange(model_tester.trainX.shape[0]), size = int(0.05*model_tester.trainX.shape[0]), replace = False)
             background_samples = model_tester.trainX[background_idx]
-            scaled_background_samples = model_tester.scaler.transform(background_samples) if model_tester.scaler is not None else background_samples
+            if model_tester.scaler is not None:
+                background_samples_scaled, trainX_scaled = background_samples.copy(), model_tester.trainX.copy()
+                background_samples_scaled[:, model_tester.num_feature_idx] = model_tester.scaler.transform(background_samples[:, model_tester.num_feature_idx])
+                trainX_scaled[:, model_tester.num_feature_idx] = model_tester.scaler.transform(trainX_scaled[:, model_tester.num_feature_idx])
+            else:
+                background_samples_scaled = background_samples
+                trainX_scaled = model_tester.trainX
             # Instantiate the explainer
-            masker = shap.maskers.Independent(scaled_background_samples)
+            masker = shap.maskers.Independent(background_samples_scaled)
             explainer = shap.Explainer(model.predict, masker)
             # Compute importances
-            base_shap_values_train, _ = get_shap_values(samples = model_tester.trainX, explainer = explainer)
+            base_shap_values_train, _ = get_shap_values(samples = trainX_scaled, explainer = explainer)
             base_shap_values_train = base_shap_values_train/np.sum(base_shap_values_train) # Averaging the absolute shap values across the classes (if multiclass) to get a single importance value per feature
 
             # 2.2. BASELINE W/ SOBOL-SAMPLED DATASET
             background_idx = rng.choice(np.arange(model_tester.sobol_test_data.shape[0]), size = int(0.05*model_tester.trainX.shape[0]), replace = False)
             background_samples = model_tester.sobol_test_data[background_idx]
-            scaled_background_samples = model_tester.scaler.transform(background_samples) if model_tester.scaler is not None else background_samples
+            if model_tester.scaler is not None:
+                background_samples_scaled, sobol_test_data_scaled = background_samples.copy(), model_tester.sobol_test_data.copy()
+                background_samples_scaled[:, model_tester.num_feature_idx] = model_tester.scaler.transform(background_samples[:, model_tester.num_feature_idx])
+                sobol_test_data_scaled[:, model_tester.num_feature_idx] = model_tester.scaler.transform(sobol_test_data_scaled[:, model_tester.num_feature_idx])
+            else:
+                background_samples_scaled = background_samples
+                sobol_test_data_scaled = model_tester.sobol_test_data
             # Instantiate the explainer
-            masker = shap.maskers.Independent(scaled_background_samples)
+            masker = shap.maskers.Independent(background_samples_scaled)
             explainer = shap.Explainer(model.predict, masker)
             # Compute importances
-            base_shap_values_sobol, _ = get_shap_values(samples = model_tester.sobol_test_data, explainer = explainer)
+            base_shap_values_sobol, _ = get_shap_values(samples = sobol_test_data_scaled, explainer = explainer)
             base_shap_values_sobol = base_shap_values_sobol/np.sum(base_shap_values_sobol) 
 
 
