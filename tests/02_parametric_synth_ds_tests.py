@@ -27,8 +27,6 @@ if __name__ == '__main__':
 
     for dataset_name in tqdm.tqdm(configs.datasets, desc = 'Datasets', leave = False):
 
-        results = {}
-
         # Loading the original dataset
         X, _, _, _, _, _ = load_dataset(dataset_name, use_folds = False)
         original_coverage = calculate_grid_coverage(points = X, bounds = np.vstack((np.min(X, axis = 0), np.max(X, axis = 0))).T, grid = 10)
@@ -37,6 +35,8 @@ if __name__ == '__main__':
         sampler = FaissFlatL2NN(dimension = X.shape[1], seed = configs.seed)
 
         for n_samples in tqdm.tqdm([100, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000], desc = 'Sizes'):
+            
+            results = {}
 
             # Generating the synthetic dataset through ESS
             init_indices = rng.choice(X.shape[0], size = min(int(n_samples*0.05), X.shape[0]), replace = False)
@@ -53,8 +53,9 @@ if __name__ == '__main__':
             results['n_samples'] = n_samples
             results['coverage'] = coverage
         
-        results['original_coverage'] = original_coverage
-        results['dataset'] = dataset_name
+            results['original_coverage'] = original_coverage
+            results['dataset'] = dataset_name
 
-        df = pd.concat([df, pd.DataFrame(results)], ignore_index = True)
+            df = pd.concat([df, pd.DataFrame(results, index = [0])], ignore_index = True)
+            
         df.to_csv(os.path.join(results_path, 'synthetic_ds_coverage.csv'), index = False)
