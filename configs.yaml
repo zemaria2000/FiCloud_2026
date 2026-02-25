@@ -5,7 +5,7 @@ folders:
   logs: logs
   models: models
   data: data
-  datasets: datasetsBanana
+  datasets: datasets
   optimisations: optimisations
   others: others
 
@@ -20,9 +20,9 @@ opt_runs: 500
 
 # DECODE hyperparameters
 decode_hyperparams:
-  max_depth: 10
+  max_depth: 8
   min_impurity_decrease: 1e-8
-  min_samples_split: 2
+  min_samples_split: 1
   criterium: 'log_loss'
 
 # Synth DS sizes (based on study 3 - synthetic dataset tests)
@@ -37,4 +37,5 @@ synth_ds_sizes:
   new_thyroid: 50000
   irish: 50000
   prnn_crabs: 50000
+sobol_ds_size_ratio: 0.2
 
