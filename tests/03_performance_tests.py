@@ -33,8 +33,7 @@ if __name__ == '__main__':
 
     # Running the tests for all the datasets and all the models
 
-    # for dataset_name in tqdm.tqdm(configs.datasets, leave = False, desc = "Datasets"):
-    for dataset_name in ['hawks']:
+    for dataset_name in tqdm.tqdm(configs.datasets, leave = False, desc = "Datasets"):
         
         results_df = pd.DataFrame()
         avg_results_df = pd.DataFrame()
@@ -70,7 +69,7 @@ if __name__ == '__main__':
 
                 # Getting the synthetic dataset size
                 try:
-                    synth_ds_size = int(configs.synth_ds_sizes[dataset_name])
+                    synth_ds_size = min(int(configs.synth_ds_sizes[dataset_name]), 100000)
                 except:
                     synth_ds_size = 10000
                                 
@@ -78,8 +77,8 @@ if __name__ == '__main__':
                 _, decode_test_metrics = tester.fit_decode_with_cv(baseline_models = base_models,
                                                                 decode_params = decode_params, 
                                                                 typology = ds_typology, 
-                                                                synth_ds_size = int(min(synth_ds_size, 100000)), 
-                                                                synth_ds_original_samples = 0.01*int(min(synth_ds_size, 100000)))
+                                                                synth_ds_size = synth_ds_size, 
+                                                                synth_ds_original_samples = min(int(0.01*synth_ds_size), tester.trainX.shape[0]))
                 aux_df = pd.DataFrame(decode_test_metrics)
                 aux_df['typology'] = ds_typology
                 os.makedirs(model_results_path, exist_ok = True)

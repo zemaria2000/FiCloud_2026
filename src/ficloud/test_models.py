@@ -122,8 +122,8 @@ class ModelTester:
         """
         if self.dataset_info.scaler:
             trainX_scaled, testX_scaled = deepcopy(self.trainX), deepcopy(self.testX)
-            trainX_scaled[:, self.num_features_idx] = self.scaler.transform(trainX_scaled[:, self.num_features_idx])
-            testX_scaled[:, self.num_features_idx] = self.scaler.transform(testX_scaled[:, self.num_features_idx])
+            trainX_scaled[:, self.num_feature_idx] = self.scaler.transform(trainX_scaled[:, self.num_feature_idx])
+            testX_scaled[:, self.num_feature_idx] = self.scaler.transform(testX_scaled[:, self.num_feature_idx])
         else:
             trainX_scaled, testX_scaled = deepcopy(self.trainX), deepcopy(self.testX)
 
