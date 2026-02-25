@@ -27,12 +27,13 @@ sns.set_style("ticks")
 plt.rcParams['figure.figsize'] = (10, 6)
 # Set text sizes
 plt.rcParams['axes.titlesize'] = 18
-plt.rcParams['axes.labelsize'] = 14
-plt.rcParams['xtick.labelsize'] = 12
-plt.rcParams['ytick.labelsize'] = 12
-plt.rcParams['legend.fontsize'] = 12
-plt.rcParams['font.size'] = 16
+plt.rcParams['axes.labelsize'] = 16
+plt.rcParams['xtick.labelsize'] = 14
+plt.rcParams['ytick.labelsize'] = 14
+plt.rcParams['legend.fontsize'] = 14
+plt.rcParams['font.size'] = 18
 plt.rcParams['axes.linewidth'] = 1.0
+plt.rcParams['axes.edgecolor'] = 'black'
 
 # Use LaTeX for rendering text
 plt.rcParams['text.usetex'] = True
