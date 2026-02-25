@@ -135,13 +135,14 @@ class PreProcess:
         # 7. GENERATE A SOBOL-BASED SAMPLED DATASET THAT COVERS THE FEATURE SPACE (TO BE USED FOR EVALUATION PURPOSES)
         feature_bounds = np.vstack((np.min(self.X, axis = 0), np.max(self.X, axis = 0))).T
         rng = np.random.default_rng(self.configs.seed)
-        n_samples = 500
-        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = n_samples)
+        # Getting the number of samples
+        try:
+            n_samples = int(self.configs.synth_ds_sizes[self.dataset_name]*self.configs.sobol_ds_size_ratio)
+        except:
+            n_samples = 1000
+
+        test_sobol_samples = Sobol(d = self.X.shape[1], scramble = True, optimization = 'random-cd', rng = rng).random(n = n_samples)
         test_sobol_samples = scale(test_sobol_samples, feature_bounds[:, 0], feature_bounds[:, 1] + 1e-8)
-        # while calculate_grid_coverage(points = test_sobol_samples, bounds = feature_bounds, grid = 25) < 0.10:
-        #     initial_sobol_sample_number *= 2
-        #     test_sobol_samples = Sobol(d = self.X.shape[1], scramble = 'scramble', optimization = None, rng = rng).random(n = initial_sobol_sample_number)
-        #     test_sobol_samples = scale(test_sobol_samples, 1.1*feature_bounds[:, 0], 1.1*feature_bounds[:, 1])
         self.test_sobol_samples = test_sobol_samples
 
         # 8. STORING THE PRE_PROCESSED DATA
