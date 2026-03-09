@@ -1,4 +1,134 @@
-# FiCloud_2026
+# DECODE: DEcision tree Capturing Opaque DEcisions via Coverage-Driven Synthetic Sampling
+
+DECODE constitues a tree-based surrogate model that focuses mostly on providing truthful explanations of Machine Learning black-box models. To do so, we introduce DECODE in combination with an **Empty Space Search** approach for synthetic dataset generation, which generates synthetic samples across a dataset's domain to ensure our explanations are not influenced by any potential training data bias that exists in our original data.   
+The goal here, once again, is **prioritising model explainability/interpretability rather than raw performance**, focusing especially on corner/rare cases where few to none original samples are available, yet with the model generating potential unrealistic decision boundaries in those zones.   
+
+## Base methodology
+
+Overall, DECODE is summarised by the following picture:
+
+<div style="background-color: white; display: inline-block; padding: 15px;">
+  <img src="pics/methodology.png" alt="Methodology">
+</div>   
+<p></p>
+
+It consists on the following steps:
+1. **Selecting the train dataset**
+2. **Fitting a black-box model**: choosing a black-box model to train on our original labelled dataset, and to generate our red decision boundary.
+3. **ESS sampling of a new dataset**: after sampling a group of points from our original dataset, our goal is to **generate a synthetic and labelled dataset**, focused on data distribution across the domain. To do so, we:
+    - 3.1. Randomly choose a set of original points as the baseline for ESS
+    - 3.2. Deploy ESS, whose focus is to maximise the distances between the nackground points and the new points, creating the most diverse dataset possible
+    - 3.3. Use the trained black-box model to label our new points (once again, a non-perfect model will make mistakes, but the goal is to explain, through an interpretable tree representation, those exact errors)
+4. **Build the surrogate model**: using the syntehtic dataset + the predictions from the black-box model, a tree-based surrogate will be built.
+
+## Mathematical explanation 
+
+t.b.d
+
+## Main results
+
+### 2D dataset comparison
+
+This initial study focused on the banana 2D dataset, and showcases the results for the MLP model and its DECODE representations. The first column showacses a surrogate tree-based representation trained with original data, with the second column leveraging syntehtic dataset. The pictures clearly outline the advantages of combining ESS-based synthetic dataset sampling with a tree-based representation.
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="pics/original.png" width="500" alt="file1"><br>
+      Original dataset + boundaries
+    </td>
+    <td align="center">
+      <img src="pics/synth.png" width="500" alt="file2"><br>
+      Synthetic dataset
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="pics/decode_orig.png" width="500" alt="file3"><br>
+      DECODE trained with original dataset
+    </td>
+    <td align="center">
+      <img src="pics/decode_synth.png" width="500" alt="file4"><br>
+      DECODE trained with synthetic dataset
+    </td>
+  </tr>
+</table>
+
+Main findings:
+* Using the original dataset, the surrogate model is **largely affected by training data bias**, with rules focusing on the high-density regions (inside the dataset)
+* Using the synthetic dataset, however it can be clearly seen that the rules are balanced across the entire dataset, and cover both high-density and low-density regions similarly.
+* Explanations for DECODE trained with synthetic data are much better that those for the original data, much because the **synthetic dataset eliminates original train data bias, and DECODE treats every single point equally when building the tree representation.
+
+
+### MCC and fidelity comparisons
+
+Across the datasets, different model variations were compared regarding performance - MCC - and explainability - fidelity and Jaccard (metric definition can be found in the paper). The baseline models were compared to 3 DECODE variations: (1) DECODE_orig, using the original train data, (2) DECODE_synth, using the synthetic dataset sampled through ESS, and (3) DECODE_mix using a mix of both datasets. Moreover, fidelity and Jaccard metrics were computed on a Sobol sampled dataset, that spanned across the entire dataset to ensure a fair comparison of model explainability indicators.
+
+<table align="center" width="100%">
+  <tr>
+    <td align="center">
+      <img src="pics/mcc_comparison.png" width="50%" alt="MCC"><br>
+      MCC
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="pics/fidelity_comparison.png" width="50%" alt="Fidelity"><br>
+      Fidelity
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="pics/jaccard_comparison.png" width="50%" alt="Jaccard"><br>
+      Jaccard
+    </td>
+  </tr>
+</table>
+
+Main findings:
+* As expected, and because all models are tested on the original test set for MCC (with the natural data bias), DECODE_orig performs overall better than the other synthetic variations. That is because the DECODE_orig tree was built with data that was naturally biased to high populated regions
+* However, when looking at fidelity and Jaccard metrics, it is clear that DECODE trained with synthetic data is much better, more than double in some instances. This **model fidelity** is extremely important in terms of interpretability and explainability, and it better reflects how the surrogate aligns with the baseline model across the entire dataset range.
+
+### SHAP/feature importance alignment
+
+Final comparison assessed how SHAP feature importances, applied to the baseline methods (logreg, svm, knn, mlp) aligned with fegature importances from the DECODE representations. Here, we assess importances **on the Sobol-sampled dataset** for the baselilne model, against the importances from each DECODE variation computed based on how features appear and reduce impurity in the tree itself.
+
+<table align="center" width="100%" cellspacing="20">
+  <tr>
+    <td align="center">
+      <img src="pics/logreg_shap_heatmap.png" width="80%" alt="MCC"><br>
+      Logistic Regression
+    </td>
+    <td align="center">
+      <img src="pics/svm_shap_heatmap.png" width="80%" alt="MCC"><br>
+      SVM
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="pics/knn_shap_heatmap.png" width="80%" alt="Fidelity"><br>
+      KNN
+    </td>
+    <td align="center">
+      <img src="pics/mlp_shap_heatmap.png" width="80%" alt="Jaccard"><br>
+      MLP
+    </td>
+  </tr>
+</table>
+
+Main findings:
+* DECODE_orig clearly has the lowest correlation values, on average for all datasets, compared with the other studied models/variations.
+* This indicates that indeed, a DECODE model trained only on original data does not fully align with its baseline representation, and does not fully rely on the same features the baseline does. Once again, that is largely due to how high density areas of data influence the way of the tree to decide splits.
+* On the other hand, DECODE variations trained with syntehtic data almost perfectly align, in terms of feature importances, with their baseline model. They benefit from data sampling in low density zones, which helps the DECODE model to better decifer boundary areas and create rules for those
+
+### Overall conclusions
+
+* Surrogate representations of black-box models largely depend on the data that is used.
+* Original data distribution bias crucially influences these surrogate representations.
+* Explanation of rare and corner cases, many times the most critical, requires a surrogate representation with high fidelity, even if it performs slightly worse in data reflecting typical conditions.
+* Synthetic dataset generation through ESS proves critical to ensure a good surrogate representation.
+* Better surrogate MCC performance does not directly translate to better baseline explainability. 
+
 
 ## Repository structure
 
