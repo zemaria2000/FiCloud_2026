@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: prnn_synth
+final_res: 0.657
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.035453581551686084
+  max_iter: 200
+  solver: liblinear
+  penalty: l2
+  l1_ratio: null
+  class_weight: balanced

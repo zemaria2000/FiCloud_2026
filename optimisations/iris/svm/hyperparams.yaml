@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: iris
+final_res: 0.952
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 2.1157078100612843
+  kernel: linear
+  degree: 3
+  gamma: auto
+  class_weight: balanced

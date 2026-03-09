@@ -1,0 +1,16 @@
+model_name: mlp
+dataset_name: new_thyroid
+final_res: 0.967
+opt_metric: matthews_corrcoef
+hyperparams:
+  batch_size: 64
+  activation: tanh
+  solver: lbfgs
+  alpha: 0.02725512808874769
+  max_iter: 200
+  hidden_layer_sizes:
+  - 28
+  learning_rate: constant
+  learning_rate_init: 0.001
+  early_stopping: true
+  n_iter_no_change: 10

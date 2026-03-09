@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: prnn_synth
+final_res: 0.686
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.39948159040670006
+  kernel: poly
+  degree: 3
+  gamma: auto
+  class_weight: balanced

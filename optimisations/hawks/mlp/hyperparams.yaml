@@ -1,0 +1,16 @@
+model_name: mlp
+dataset_name: hawks
+final_res: 0.989
+opt_metric: matthews_corrcoef
+hyperparams:
+  batch_size: 16
+  activation: relu
+  solver: lbfgs
+  alpha: 0.0001475724315565292
+  max_iter: 200
+  hidden_layer_sizes:
+  - 26
+  learning_rate: constant
+  learning_rate_init: 0.001
+  early_stopping: true
+  n_iter_no_change: 10

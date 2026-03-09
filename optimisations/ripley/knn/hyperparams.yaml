@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: ripley
+final_res: 0.806
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 19
+  weights: uniform
+  metric: euclidean
+  algorithm: ball_tree

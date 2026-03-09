@@ -1,0 +1,11 @@
+,trial_no,C,kernel,gamma,degree,class_weight,obj_function,opt_direction,test_score
+0,2,4.213506000334664,poly,auto,3,balanced,matthews_corrcoef,maximize,0.9942747594704723
+1,5,0.48933802214811867,poly,auto,3,balanced,matthews_corrcoef,maximize,0.9909156162936393
+2,7,0.358210798090509,linear,auto,3,balanced,matthews_corrcoef,maximize,0.9828220374601058
+3,9,0.043848593863333354,linear,auto,3,balanced,matthews_corrcoef,maximize,0.9734017614742049
+4,6,0.024065483990050665,linear,auto,3,balanced,matthews_corrcoef,maximize,0.9690230840334214
+5,4,0.011607786088433686,linear,auto,3,balanced,matthews_corrcoef,maximize,0.954255730926083
+6,0,0.12454700252318933,sigmoid,0.004533635873635247,3,balanced,matthews_corrcoef,maximize,0.845878955884896
+7,1,0.00221364307121365,poly,auto,2,balanced,matthews_corrcoef,maximize,0.6279597633841055
+8,3,0.0019299668672624404,poly,auto,3,balanced,matthews_corrcoef,maximize,0.47461401566821015
+9,8,0.049951928308444256,sigmoid,0.00012750954545764285,3,balanced,matthews_corrcoef,maximize,0.0

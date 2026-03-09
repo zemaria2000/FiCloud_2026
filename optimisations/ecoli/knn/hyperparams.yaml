@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: ecoli
+final_res: 0.838
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 11
+  weights: distance
+  metric: euclidean
+  algorithm: auto

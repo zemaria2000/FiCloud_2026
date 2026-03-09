@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: iris
+final_res: 0.951
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.003433860676000645
+  max_iter: 200
+  solver: saga
+  penalty: null
+  l1_ratio: null
+  class_weight: balanced

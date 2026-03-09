@@ -1,0 +1,11 @@
+,trial_no,C,max_iter,solver,penalty,l1_ratio,class_weight,obj_function,opt_direction,test_score
+0,4,0.056009312110988016,500,saga,elasticnet,0.1745563493316018,balanced,matthews_corrcoef,maximize,0.9728071035607996
+1,0,0.7281093463322594,500,sag,,,balanced,matthews_corrcoef,maximize,0.9727164213540792
+2,1,0.0023808683544545776,500,sag,,,balanced,matthews_corrcoef,maximize,0.9727164213540792
+3,6,6.748397066818572,100,newton-cg,l2,,balanced,matthews_corrcoef,maximize,0.9727164213540792
+4,8,0.005541845874804555,200,newton-cholesky,,,balanced,matthews_corrcoef,maximize,0.9725923108909207
+5,2,0.024065483990050665,100,newton-cholesky,,,balanced,matthews_corrcoef,maximize,0.9725923108909207
+6,9,2.222163297446067,500,newton-cholesky,,,balanced,matthews_corrcoef,maximize,0.9725923108909207
+7,3,0.0888026164066508,500,newton-cg,l2,,balanced,matthews_corrcoef,maximize,0.959613387087224
+8,5,0.006071441866253683,100,sag,l2,,balanced,matthews_corrcoef,maximize,0.959613387087224
+9,7,0.04548134513736706,100,newton-cholesky,l2,,balanced,matthews_corrcoef,maximize,0.959613387087224

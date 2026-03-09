@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: prnn_synth
+final_res: 0.717
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 4
+  weights: uniform
+  metric: euclidean
+  algorithm: kd_tree

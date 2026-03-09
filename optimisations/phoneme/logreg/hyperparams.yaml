@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: phoneme
+final_res: 0.464
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.0010064091564567048
+  max_iter: 500
+  solver: sag
+  penalty: l2
+  l1_ratio: null
+  class_weight: balanced

@@ -211,11 +211,7 @@ __marimo__/
 # Scripts/folders
 data/
 logs/
-figures/
-models/
-optimisations/
-results/
+# figures/
+# optimisations/
+# results/
 others/
-.vscode/
-./run_scripts.sh
-graphs.ipynb

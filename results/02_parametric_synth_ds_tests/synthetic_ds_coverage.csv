@@ -1,0 +1,11 @@
+n_samples,coverage,original_coverage,dataset
+100000,1.0,0.84,ripley
+100000,1.0,0.0094,iris
+100000,0.70052,0.00094,new_thyroid
+100000,1.0,0.73,banana
+100000,0.0095409,2.4e-05,ecoli
+100000,0.69639,0.01183,phoneme
+100000,1.0,0.65,prnn_synth
+100000,0.001,3.94e-06,hawks
+100000,0.70121,0.00288,irish
+100000,0.0099961,1.24e-05,prnn_crabs

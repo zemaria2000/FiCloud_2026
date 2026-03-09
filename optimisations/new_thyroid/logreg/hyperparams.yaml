@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: new_thyroid
+final_res: 0.97
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.0018315099722845494
+  max_iter: 500
+  solver: sag
+  penalty: null
+  l1_ratio: null
+  class_weight: balanced

@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: phoneme
+final_res: 0.768
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 4
+  weights: distance
+  metric: euclidean
+  algorithm: auto

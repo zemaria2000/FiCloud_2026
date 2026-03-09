@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: wine_recognition
+final_res: 0.986
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.043848593863333354
+  kernel: linear
+  degree: 3
+  gamma: auto
+  class_weight: balanced

@@ -1,0 +1,11 @@
+,trial_no,batch_size,activation,solver,alpha,max_iter,hidden_layer_sizes,learning_rate,learning_rate_init,early_stopping,n_iter_no_change,obj_function,opt_direction,test_score
+0,3,16,relu,lbfgs,0.0001475724315565292,200,"(26,)",constant,0.001,True,10,matthews_corrcoef,maximize,0.989119301225835
+1,6,16,logistic,lbfgs,0.04129438037771555,50,"(28,)",constant,0.001,True,10,matthews_corrcoef,maximize,0.98533265917838
+2,8,16,logistic,adam,0.029632127358121024,200,"(27,)",constant,0.008463963972595703,True,10,matthews_corrcoef,maximize,0.985222525122733
+3,0,64,logistic,lbfgs,2.62829332348678e-05,200,"(21,)",constant,0.001,True,10,matthews_corrcoef,maximize,0.9818311636080778
+4,5,128,tanh,lbfgs,0.027818242107740688,200,"(15,)",constant,0.001,True,10,matthews_corrcoef,maximize,0.981756225116522
+5,9,128,relu,adam,0.01906135318960802,200,"(31,)",constant,0.008815560972156912,True,10,matthews_corrcoef,maximize,0.919235834204982
+6,1,32,tanh,sgd,0.0008462893050506165,200,"(9,)",constant,0.0002983197067254554,True,10,matthews_corrcoef,maximize,0.8560521818332517
+7,4,128,logistic,adam,0.005257142605339937,100,"(12,)",constant,0.006836967798624428,True,10,matthews_corrcoef,maximize,0.8265701883861091
+8,7,16,logistic,adam,0.0002193773099157562,50,"(32,)",constant,0.00019127673972328405,True,10,matthews_corrcoef,maximize,0.8188175864645616
+9,2,64,relu,sgd,0.0004384859386333332,200,"(23,)",constant,0.005228104823580251,True,10,matthews_corrcoef,maximize,0.7838488074686155

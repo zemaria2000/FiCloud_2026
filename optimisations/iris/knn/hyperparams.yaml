@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: iris
+final_res: 0.968
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 7
+  weights: distance
+  metric: euclidean
+  algorithm: auto

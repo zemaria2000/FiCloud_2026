@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: phoneme
+final_res: 0.537
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 9.833979394716057
+  kernel: poly
+  degree: 3
+  gamma: auto
+  class_weight: balanced

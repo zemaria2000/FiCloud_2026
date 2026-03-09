@@ -1,0 +1,16 @@
+model_name: mlp
+dataset_name: ecoli
+final_res: 0.809
+opt_metric: matthews_corrcoef
+hyperparams:
+  batch_size: 16
+  activation: relu
+  solver: adam
+  alpha: 0.009532899220390823
+  learning_rate_init: 0.0029199039835200585
+  max_iter: 50
+  hidden_layer_sizes:
+  - 10
+  learning_rate: constant
+  early_stopping: true
+  n_iter_no_change: 10

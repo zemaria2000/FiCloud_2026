@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: hawks
+final_res: 0.978
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.48933802214811867
+  kernel: poly
+  degree: 3
+  gamma: auto
+  class_weight: balanced

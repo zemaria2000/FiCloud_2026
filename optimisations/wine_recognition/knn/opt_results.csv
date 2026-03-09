@@ -1,0 +1,11 @@
+,trial_no,n_neighbors,weights,metric,algorithm,obj_function,opt_direction,test_score
+0,2,7,uniform,manhattan,kd_tree,matthews_corrcoef,maximize,0.9591939412129804
+1,8,14,distance,manhattan,kd_tree,matthews_corrcoef,maximize,0.9463273527819834
+2,9,9,distance,euclidean,brute,matthews_corrcoef,maximize,0.9460002247394049
+3,0,11,distance,euclidean,ball_tree,matthews_corrcoef,maximize,0.9460002247394049
+4,6,7,uniform,euclidean,auto,matthews_corrcoef,maximize,0.9460002247394049
+5,4,11,distance,euclidean,kd_tree,matthews_corrcoef,maximize,0.9460002247394049
+6,5,5,uniform,minkowski,ball_tree,matthews_corrcoef,maximize,0.9334895503226693
+7,1,19,distance,manhattan,ball_tree,matthews_corrcoef,maximize,0.9331336363084078
+8,3,20,uniform,manhattan,auto,matthews_corrcoef,maximize,0.9209282222814815
+9,7,20,uniform,manhattan,auto,matthews_corrcoef,maximize,0.9209282222814815

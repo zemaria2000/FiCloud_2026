@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: wine_recognition
+final_res: 0.973
+opt_metric: matthews_corrcoef
+hyperparams:
+  l1_ratio: 0.1745563493316018
+  C: 0.056009312110988016
+  max_iter: 500
+  solver: saga
+  penalty: elasticnet
+  class_weight: balanced

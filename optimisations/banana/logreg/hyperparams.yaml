@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: banana
+final_res: 0.127
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.008300363337439304
+  max_iter: 500
+  solver: liblinear
+  penalty: l1
+  l1_ratio: null
+  class_weight: balanced

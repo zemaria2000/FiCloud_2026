@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: banana
+final_res: 0.795
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 17
+  weights: distance
+  metric: minkowski
+  algorithm: auto

@@ -1,0 +1,16 @@
+model_name: mlp
+dataset_name: pendigits
+final_res: 0.989
+opt_metric: matthews_corrcoef
+hyperparams:
+  batch_size: 128
+  activation: relu
+  solver: adam
+  alpha: 0.01906135318960802
+  learning_rate_init: 0.008815560972156912
+  max_iter: 200
+  hidden_layer_sizes:
+  - 31
+  learning_rate: constant
+  early_stopping: true
+  n_iter_no_change: 10

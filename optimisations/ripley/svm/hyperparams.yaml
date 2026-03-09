@@ -1,0 +1,10 @@
+model_name: svm
+dataset_name: ripley
+final_res: 0.779
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.3305729383208847
+  kernel: rbf
+  gamma: 0.09612714837638316
+  degree: 3
+  class_weight: balanced

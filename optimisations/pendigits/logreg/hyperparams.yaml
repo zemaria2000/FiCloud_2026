@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: pendigits
+final_res: 0.952
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.024065483990050665
+  max_iter: 100
+  solver: newton-cholesky
+  penalty: null
+  l1_ratio: null
+  class_weight: balanced

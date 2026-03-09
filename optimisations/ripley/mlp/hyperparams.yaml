@@ -1,0 +1,16 @@
+model_name: mlp
+dataset_name: ripley
+final_res: 0.822
+opt_metric: matthews_corrcoef
+hyperparams:
+  batch_size: 64
+  activation: logistic
+  solver: lbfgs
+  alpha: 0.011476592223411672
+  max_iter: 200
+  hidden_layer_sizes:
+  - 29
+  learning_rate: constant
+  learning_rate_init: 0.001
+  early_stopping: true
+  n_iter_no_change: 10

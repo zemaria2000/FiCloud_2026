@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: ecoli
+final_res: 0.827
+opt_metric: matthews_corrcoef
+hyperparams:
+  l1_ratio: 0.5251052530369156
+  C: 0.1444152680366735
+  max_iter: 200
+  solver: saga
+  penalty: elasticnet
+  class_weight: balanced

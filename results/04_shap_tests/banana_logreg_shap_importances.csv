@@ -1,0 +1,6 @@
+,At1,At2
+baseline_train,0.0,1.0
+baseline_sobol,4.892663246906601e-17,1.0
+decode_orig,0.0,1.0
+decode_synth,0.0,1.0
+decode_mix,0.0,1.0

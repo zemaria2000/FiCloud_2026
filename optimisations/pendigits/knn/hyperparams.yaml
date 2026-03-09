@@ -1,0 +1,9 @@
+model_name: knn
+dataset_name: pendigits
+final_res: 0.992
+opt_metric: matthews_corrcoef
+hyperparams:
+  n_neighbors: 5
+  weights: uniform
+  metric: minkowski
+  algorithm: ball_tree

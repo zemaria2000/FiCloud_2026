@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: ripley
+final_res: 0.776
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.529117721028128
+  max_iter: 200
+  solver: newton-cholesky
+  penalty: l2
+  l1_ratio: null
+  class_weight: balanced

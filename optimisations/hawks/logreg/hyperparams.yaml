@@ -1,0 +1,11 @@
+model_name: logreg
+dataset_name: hawks
+final_res: 0.978
+opt_metric: matthews_corrcoef
+hyperparams:
+  C: 0.0888026164066508
+  max_iter: 500
+  solver: newton-cg
+  penalty: l2
+  l1_ratio: null
+  class_weight: balanced
